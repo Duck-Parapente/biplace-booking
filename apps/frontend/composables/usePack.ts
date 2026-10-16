@@ -56,6 +56,7 @@ export const usePack = () => {
 
   const packForm = useState<CreatePackDto | UpdatePackDto>('packForm', () => ({
     label: '',
+    isArchived: false,
     ownerId: '',
     flightsHours: undefined,
     flightsCount: undefined,
@@ -74,6 +75,7 @@ export const usePack = () => {
     // Reset form
     packForm.value = {
       label: '',
+      isArchived: false,
       ownerId: '',
       flightsHours: undefined,
       flightsCount: undefined,
@@ -94,6 +96,7 @@ export const usePack = () => {
     editingPackId.value = pack.id;
     packForm.value = {
       label: pack.label,
+      isArchived: pack.isArchived,
       ownerId: pack.ownerId,
       flightsHours: pack.flightsHours,
       flightsCount: pack.flightsCount,
@@ -198,6 +201,12 @@ export const usePack = () => {
     return false;
   };
 
+  const activePacks = computed(() => packs.value.filter((pack) => !pack.isArchived));
+
+  const activeManagedPacks = computed(() =>
+    activePacks.value.filter((pack) => isPackManagedByCurrentUser(pack.id)),
+  );
+
   const filteredPacks = computed(() => {
     return packs.value.filter((pack) => isPackManagedByCurrentUser(pack.id));
   });
@@ -214,6 +223,8 @@ export const usePack = () => {
     packForm,
     currentOperationConfig,
     filteredPacks,
+    activePacks,
+    activeManagedPacks,
     isPackManagedByCurrentUser,
     getPacks,
     openCreatePackModal,

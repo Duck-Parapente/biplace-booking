@@ -69,6 +69,21 @@
       type="date"
     />
 
+    <div>
+      <label class="flex items-center gap-2 text-sm font-medium text-secondary-600">
+        <input
+          v-model="localForm.isArchived"
+          type="checkbox"
+          class="h-4 w-4 rounded border-gray-300 text-secondary-600 focus:ring-secondary-600"
+        />
+        Pack archivé
+      </label>
+      <p class="mt-1 text-sm text-gray-500">
+        Un pack archivé disparaît du planning et des choix de réservation. Ses anciennes
+        réservations restent consultables. Décoche cette case pour le réactiver.
+      </p>
+    </div>
+
     <div v-if="error" class="p-3 bg-red-50 text-red-700 text-sm">
       <p><strong>Erreur:</strong> {{ error }}</p>
     </div>

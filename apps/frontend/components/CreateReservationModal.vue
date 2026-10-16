@@ -137,7 +137,7 @@ const emit = defineEmits<Emits>();
 const { getUserDisplayName } = useUserHelpers();
 const { submitReservation, submitting, submitError, submitSuccess } = useReservationForm();
 const { users } = useUser();
-const { filteredPacks } = usePack();
+const { activeManagedPacks } = usePack();
 
 // Form state with computed setter for two-way binding
 const form = computed({
@@ -162,7 +162,7 @@ const selectedUser = computed(() => users.value.find((u) => u.id === form.value.
 
 // Autocomplete options
 const packOptions = computed(() => {
-  return filteredPacks.value.map((pack) => ({
+  return activeManagedPacks.value.map((pack) => ({
     value: pack.id,
     label: pack.label,
   }));
