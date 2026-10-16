@@ -9,7 +9,7 @@ function getDaysBetween(startDate: string, endDate: string): string[] {
   const end = new Date(endDate);
   while (current <= end) {
     dates.push(current.toISOString().split('T')[0]!);
-    current.setDate(current.getDate() + 1);
+    current.setUTCDate(current.getUTCDate() + 1);
   }
   return dates;
 }
