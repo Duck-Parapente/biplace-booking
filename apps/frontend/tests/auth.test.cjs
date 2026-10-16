@@ -1,0 +1,185 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { createRequire } = require('node:module');
+const { resolve } = require('node:path');
+const { before, test } = require('node:test');
+const { runInNewContext } = require('node:vm');
+
+const { transpileModule, ModuleKind, ScriptTarget } = require('typescript');
+const { AUTH0_INJECTION_KEY } = require('@auth0/auth0-vue');
+const { computed, createApp, nextTick, ref } = require('vue');
+
+const requireFrontend = createRequire(resolve(__dirname, '../package.json'));
+let vueuse;
+
+before(async () => {
+  // VueUse is ESM; dynamic import also supports the project's Node 20 baseline.
+  vueuse = await import('@vueuse/core');
+});
+
+// Run the actual Nuxt composable and middleware with Vue reactivity, replacing
+// only Nuxt's auto-imported globals and the external Auth0/network boundaries.
+function createHarness({ loading = false, authenticated = true, tokenError, loginError } = {}) {
+  const calls = { tokens: 0, redirects: 0, profiles: 0, requests: 0 };
+  const auth0 = {
+    isLoading: ref(loading),
+    isAuthenticated: ref(authenticated),
+    user: ref(),
+    idTokenClaims: ref(),
+    logout() {},
+    loginWithRedirect: async () => {
+      calls.redirects++;
+      if (loginError) throw loginError;
+    },
+    getAccessTokenSilently: async () => {
+      calls.tokens++;
+      if (auth0.isLoading.value) throw { error: 'login_required' };
+      if (tokenError) throw tokenError;
+      return 'test-access-token';
+    },
+  };
+  const app = createApp({});
+  app.provide(AUTH0_INJECTION_KEY, auth0);
+  const globals = {
+    computed,
+    console: { error() {}, warn() {} },
+    useRuntimeConfig: () => ({
+      public: { auth0Audience: 'https://test-api', backendDomain: 'https://test-api' },
+    }),
+    defineNuxtRouteMiddleware: (middleware) => middleware,
+    navigateTo: (path) => path,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    useUser: () => {
+      // Like useUser -> useApi -> useAuth in the app, this requires Vue's
+      // injection context and must be created before the middleware awaits.
+      globals.useAuth();
+      return {
+        getUser: async () => {
+          calls.profiles++;
+          return {};
+        },
+        userData: ref({}),
+        isProfileComplete: () => true,
+      };
+    },
+    fetch: async (_url, options) => {
+      assert.equal(options.headers.Authorization, 'Bearer test-access-token');
+      calls.requests++;
+      return { ok: true, json: async () => ({}) };
+    },
+  };
+
+  function loadSource(path) {
+    const exports = {};
+    const { outputText } = transpileModule(readFileSync(resolve(__dirname, '..', path), 'utf8'), {
+      compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 },
+    });
+    runInNewContext(outputText, {
+      ...globals,
+      exports,
+      require: (name) => {
+        if (name === '@vueuse/core') return vueuse;
+        if (name === 'shared') return { DUCK_ROLES_CLAIM: 'roles', UserRoles: {} };
+        return requireFrontend(name);
+      },
+    });
+    return exports;
+  }
+
+  globals.useAuth = loadSource('composables/useAuth.ts').useAuth;
+  const { callApi } = app.runWithContext(() => loadSource('composables/useApi.ts').useApi());
+  const middleware = loadSource('middleware/auth.ts').default;
+
+  return {
+    auth0,
+    calls,
+    callApi,
+    useAuth: () => app.runWithContext(globals.useAuth),
+    middleware: (to) => app.runWithContext(() => middleware(to)),
+    finishCallback: async (authenticated = true) => {
+      auth0.isAuthenticated.value = authenticated;
+      auth0.isLoading.value = false;
+      await nextTick();
+    },
+  };
+}
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('a slow Auth0 callback blocks the planning requests instead of restarting login', async () => {
+  const harness = createHarness({ loading: true, authenticated: false });
+  const page = Promise.resolve(harness.middleware({ path: '/' })).then(() =>
+    Promise.allSettled(Array.from({ length: 4 }, () => harness.callApi('/planning'))),
+  );
+
+  await settle();
+  assert.deepEqual(harness.calls, { tokens: 0, redirects: 0, profiles: 0, requests: 0 });
+
+  await harness.finishCallback();
+  const responses = await page;
+  assert.ok(responses.every(({ status }) => status === 'fulfilled'));
+  assert.deepEqual(harness.calls, { tokens: 4, redirects: 0, profiles: 1, requests: 4 });
+});
+
+test('API callers outside the route middleware also wait for the callback', async () => {
+  const harness = createHarness({ loading: true, authenticated: false });
+  const request = harness.callApi('/user/me');
+
+  await settle();
+  assert.equal(harness.calls.tokens, 0);
+  assert.equal(harness.calls.redirects, 0);
+
+  await harness.finishCallback();
+  await request;
+  assert.equal(harness.calls.requests, 1);
+});
+
+test('a completed unauthenticated session goes to the login page without fetching a profile', async () => {
+  const harness = createHarness({ loading: true, authenticated: false });
+  let completed = false;
+  const navigation = Promise.resolve(harness.middleware({ path: '/' })).then((result) => {
+    completed = true;
+    return result;
+  });
+
+  await settle();
+  assert.equal(completed, false);
+
+  await harness.finishCallback(false);
+  assert.equal(await navigation, '/login');
+  assert.equal(harness.calls.profiles, 0);
+});
+
+test('concurrent expired-session requests and a login click share a single redirect', async () => {
+  for (const error of ['login_required', 'consent_required', 'interaction_required']) {
+    const tokenError = { error };
+    const harness = createHarness({ tokenError });
+    const results = await Promise.allSettled(
+      Array.from({ length: 4 }, () => harness.useAuth().getAccessToken()),
+    );
+    await harness.useAuth().login();
+
+    assert.ok(
+      results.every(({ status, reason }) => status === 'rejected' && reason === tokenError),
+    );
+    assert.equal(harness.calls.redirects, 1, error);
+    assert.equal(harness.calls.requests, 0);
+  }
+});
+
+test('a failed redirect can be retried', async () => {
+  const loginError = new Error('Navigation failed');
+  const harness = createHarness({ loginError });
+
+  await assert.rejects(harness.useAuth().login(), loginError);
+  await assert.rejects(harness.useAuth().login(), loginError);
+  assert.equal(harness.calls.redirects, 2);
+});
+
+test('unexpected token errors propagate without starting a login loop', async () => {
+  const tokenError = new Error('Network unavailable');
+  const harness = createHarness({ tokenError });
+
+  await assert.rejects(harness.useAuth().getAccessToken(), tokenError);
+  assert.equal(harness.calls.redirects, 0);
+});

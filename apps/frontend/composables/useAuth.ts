@@ -1,5 +1,10 @@
 import { useAuth0 } from '@auth0/auth0-vue';
+import { until } from '@vueuse/core';
 import { DUCK_ROLES_CLAIM, UserRoles } from 'shared';
+
+// Keep the redirect shared across useAuth() instances until the page unloads.
+// Concurrent API failures must not overwrite each other's Auth0 transaction.
+let loginRedirectPromise: Promise<void> | undefined;
 
 export interface UseAuth {
   login: () => Promise<void>;
@@ -7,6 +12,7 @@ export interface UseAuth {
   isAuthenticated: Ref<boolean>;
   user: Ref<{ name?: string } | undefined>;
   isLoading: Ref<boolean>;
+  waitUntilReady: () => Promise<void>;
   getAccessToken: () => Promise<string>;
   hasRole: (role: UserRoles) => boolean;
   isAdmin: ComputedRef<boolean>;
@@ -17,7 +23,7 @@ export const useAuth = (): UseAuth => {
   const config = useRuntimeConfig();
 
   const {
-    loginWithRedirect: login,
+    loginWithRedirect,
     logout,
     isAuthenticated,
     user,
@@ -26,7 +32,28 @@ export const useAuth = (): UseAuth => {
     idTokenClaims,
   } = useAuth0();
 
+  const waitUntilReady = async (): Promise<void> => {
+    await until(isLoading).toBe(false);
+  };
+
+  const login = (): Promise<void> => {
+    if (!loginRedirectPromise) {
+      loginRedirectPromise = loginWithRedirect({
+        authorizationParams: { audience: config.public.auth0Audience },
+      }).catch((error) => {
+        loginRedirectPromise = undefined;
+        throw error;
+      });
+    }
+
+    return loginRedirectPromise;
+  };
+
   const getAccessToken = async (): Promise<string> => {
+    // A token request during the redirect callback can start a second login
+    // before Auth0 has finished exchanging the authorization code.
+    await waitUntilReady();
+
     try {
       return await getAccessTokenSilently({
         authorizationParams: {
@@ -43,9 +70,7 @@ export const useAuth = (): UseAuth => {
         'error' in error &&
         recoverableErrors.includes((error as { error: string }).error)
       ) {
-        await login({
-          authorizationParams: { audience: config.public.auth0Audience },
-        });
+        await login();
         throw error; // unreachable — loginWithRedirect navigates away
       }
       console.error('Error getting access token:', error);
@@ -76,6 +101,7 @@ export const useAuth = (): UseAuth => {
     isAuthenticated,
     user,
     isLoading,
+    waitUntilReady,
     getAccessToken,
     hasRole,
     isAdmin,
