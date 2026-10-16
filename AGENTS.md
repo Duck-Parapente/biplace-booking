@@ -21,7 +21,7 @@ Ces règles s'appliquent à toute session sur ce dépôt et à tout sous-agent. 
 - Les DTO et types d'API communs vivent dans `packages/shared/src`. Lorsqu'ils changent, vérifier ensemble le backend et le frontend.
 - Pour le backend, suivre les dépendances autorisées dans `apps/backend/dependency-cruiser.js`. Les échanges entre modules passent par leurs services d'application ou leurs ports.
 - Pour un changement Prisma, ajouter une migration SQL dans `apps/backend/src/libs/database/prisma/migrations` et régénérer le client. La commande `prisma:generate` ne modifie pas la base ; les commandes de migration ciblent une base réelle.
-- Pour un changement des réservations, vérifier les demandes manuelles, la création par un responsable et l'attribution automatique. Les archives restent accessibles dans « Mes demandes » et le carnet de vol « Infos packs ».
+- Pour un changement des réservations, vérifier les demandes manuelles, la création par un responsable et l'attribution automatique. Les packs archivés sont exclus des nouvelles réservations et du planning à partir d'aujourd'hui ; leurs réservations passées restent visibles au planning, dans « Mes demandes » et dans le carnet de vol « Infos packs ».
 
 ## Vérification avant la PR
 

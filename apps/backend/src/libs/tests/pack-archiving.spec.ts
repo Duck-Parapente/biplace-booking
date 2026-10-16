@@ -111,16 +111,47 @@ describe('Pack archiving across reservation use cases', () => {
     expect(await getPacks.execute({ includeArchived: false })).toEqual([otherPack]);
   });
 
-  it('hides archived packs and their reservations from the planning', async () => {
+  it.each([0, 1])(
+    'hides archived packs from today and future planning (day offset: %s)',
+    async (dayOffset) => {
+      await archivePack();
+      const planningStart = DateValueObject.now().startOfDayInUTC(dayOffset);
+      const planningEnd = planningStart.startOfDayInUTC(1);
+      reservations.findConfirmedAndClosedReservationsByDateRange.mockResolvedValue([
+        {
+          id: UUID.random(),
+          packId: pack.id,
+          startingDate: planningStart,
+          endingDate: planningEnd,
+          context: 'CLASSIC',
+          isCancelable: true,
+        },
+      ]);
+      const planning = new GetPlanningService(
+        reservations,
+        wishes,
+        new PlanningDomainService(),
+        getPacks,
+      );
+      const days = await planning.execute(planningStart, planningEnd);
+      expect(days).toHaveLength(1);
+      expect(days[0].packs.map((pack) => pack.packLabel)).toEqual(['Pack actif']);
+    },
+  );
+
+  it('keeps past reservations of archived packs visible in the planning', async () => {
     await archivePack();
+    const pastStart = DateValueObject.fromDateString('2020-06-01');
+    const pastEnd = DateValueObject.fromDateString('2020-06-02');
+    const reservationId = UUID.random();
     reservations.findConfirmedAndClosedReservationsByDateRange.mockResolvedValue([
       {
-        id: UUID.random(),
+        id: reservationId,
         packId: pack.id,
-        startingDate,
-        endingDate,
+        startingDate: pastStart,
+        endingDate: pastEnd,
         context: 'CLASSIC',
-        isCancelable: true,
+        isCancelable: false,
       },
     ]);
     const planning = new GetPlanningService(
@@ -129,9 +160,11 @@ describe('Pack archiving across reservation use cases', () => {
       new PlanningDomainService(),
       getPacks,
     );
-    const days = await planning.execute(startingDate, endingDate);
+    const days = await planning.execute(pastStart, pastEnd);
     expect(days).toHaveLength(1);
-    expect(days[0].packs.map((pack) => pack.packLabel)).toEqual(['Pack actif']);
+    expect(days[0].packs).toHaveLength(1);
+    expect(days[0].packs[0].packLabel).toBe(pack.label);
+    expect(days[0].packs[0].reservation?.id).toEqual(reservationId);
   });
 
   it.each([false, true])(

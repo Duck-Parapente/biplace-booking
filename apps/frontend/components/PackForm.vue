@@ -79,8 +79,8 @@
         Pack archivé
       </label>
       <p class="mt-1 text-sm text-gray-500">
-        Un pack archivé disparaît du planning et des choix de réservation. Ses anciennes
-        réservations restent consultables. Décoche cette case pour le réactiver.
+        Un pack archivé disparaît des choix de réservation et du planning à partir d'aujourd'hui.
+        Ses réservations passées restent consultables. Décoche cette case pour le réactiver.
       </p>
     </div>
 

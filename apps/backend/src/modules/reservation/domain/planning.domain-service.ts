@@ -8,6 +8,7 @@ import { PlanningData, PlanningPackData, PlanningReservationDto } from './reserv
 type PackInfo = {
   id: UUID;
   label: string;
+  isArchived: boolean;
 };
 
 @Injectable()
@@ -66,6 +67,10 @@ export class PlanningDomainService {
     const packsForDate: PlanningPackData[] = [];
 
     for (const pack of allPacks) {
+      if (pack.isArchived && !isPastDate) {
+        continue;
+      }
+
       const reservation = this.findReservationForPackAndDate(reservations, pack.id, date);
 
       // For past dates, only include packs with reservations
