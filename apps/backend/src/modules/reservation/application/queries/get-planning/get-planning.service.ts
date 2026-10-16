@@ -25,7 +25,7 @@ export class GetPlanningService {
 
   async execute(startDate: DateValueObject, endDate: DateValueObject): Promise<PlanningData[]> {
     const [packs, reservations, pendingWishes] = await Promise.all([
-      this.getPacksService.execute(),
+      this.getPacksService.execute({ includeArchived: false }),
       this.reservationRepository.findConfirmedAndClosedReservationsByDateRange(startDate, endDate),
       this.reservationWishRepository.findPendingWishesByDateRange(startDate, endDate),
     ]);

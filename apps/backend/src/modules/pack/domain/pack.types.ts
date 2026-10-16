@@ -4,6 +4,7 @@ import { UUID } from '@libs/ddd/uuid.value-object';
 export interface PackProfile {
   ownerId: UUID;
   label: string;
+  isArchived?: boolean;
   flightsHours?: number;
   flightsCount?: number;
   description?: string | null;

@@ -1,4 +1,5 @@
 import { UUID } from '@libs/ddd/uuid.value-object';
+import { GetPacksService } from '@modules/pack/application/queries/get-packs/get-packs.service';
 import { ReservationWishRepositoryPort } from '@modules/reservation/domain/ports/reservation-wish.repository.port';
 import { ReservationWishDomainService } from '@modules/reservation/domain/reservation-wish.domain-service';
 import { ReservationWishEntity } from '@modules/reservation/domain/reservation-wish.entity';
@@ -18,9 +19,11 @@ export class CreateReservationWishService
     @Inject(RESERVATION_WISH_REPOSITORY)
     private readonly reservationWishRepository: ReservationWishRepositoryPort,
     private readonly domainService: ReservationWishDomainService,
+    private readonly getPacksService: GetPacksService,
   ) {}
 
   async execute({ reservationWish, metadata }: CreateReservationWishCommand): Promise<UUID> {
+    await this.getPacksService.ensurePacksAreActive(reservationWish.packChoices);
     await this.domainService.validateCreateReservationWish(reservationWish);
 
     const entity = ReservationWishEntity.create(reservationWish, metadata);

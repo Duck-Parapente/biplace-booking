@@ -2,7 +2,7 @@ import { UUID } from '@libs/ddd/uuid.value-object';
 import { PackEntity } from '@modules/pack/domain/pack.entity';
 import { PackRepositoryPort } from '@modules/pack/domain/ports/pack.repository.port';
 import { PACK_REPOSITORY } from '@modules/pack/pack.di-tokens';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { UserRoles } from 'shared';
 
 @Injectable()
@@ -14,8 +14,21 @@ export class GetPacksService {
     private readonly packRepository: PackRepositoryPort,
   ) {}
 
-  async execute(): Promise<PackEntity[]> {
-    return this.packRepository.findAll();
+  async execute({ includeArchived = true } = {}): Promise<PackEntity[]> {
+    const packs = await this.packRepository.findAll();
+    return includeArchived ? packs : packs.filter((pack) => !pack.isArchived);
+  }
+
+  async ensurePacksAreActive(packIds: UUID[]): Promise<void> {
+    for (const packId of packIds) {
+      const pack = await this.packRepository.findById(packId);
+      if (!pack || pack.isArchived) {
+        throw new BadRequestException({
+          label: 'Ce pack est archivé ou introuvable et ne peut plus être réservé.',
+          message: `Pack ${packId.uuid} is archived or does not exist`,
+        });
+      }
+    }
   }
 
   async isUserAllowedToManagePack(

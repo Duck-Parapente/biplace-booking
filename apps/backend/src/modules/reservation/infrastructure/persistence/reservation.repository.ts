@@ -115,6 +115,7 @@ export class ReservationRepository implements ReservationRepositoryPort {
   ): Promise<PackSummary[]> {
     const packs = await prisma.pack.findMany({
       where: {
+        isArchived: false,
         reservations: {
           none: this.buildMatchingConfirmedAndClosedReservationsFilter(startingDate, endingDate),
         },
