@@ -1,9 +1,8 @@
 export default defineNuxtRouteMiddleware(async (to) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, waitUntilReady } = useAuth();
+  const { getUser, isProfileComplete, userData } = useUser();
 
-  if (isLoading.value) {
-    return;
-  }
+  await waitUntilReady();
 
   if (!isAuthenticated.value) {
     return navigateTo('/login');
@@ -12,8 +11,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (to.path === '/mon-compte' || to.path === '/login') {
     return;
   }
-
-  const { getUser, isProfileComplete, userData } = useUser();
 
   // Check localStorage cache first
   const CACHE_KEY = 'profile_complete_check';
