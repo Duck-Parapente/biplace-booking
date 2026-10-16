@@ -1,6 +1,18 @@
-import { IsDateString, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from 'class-validator';
 
 export class CreatePackDto {
+  @IsBoolean()
+  @IsOptional()
+  isArchived?: boolean;
+
   @IsNotEmpty()
   @IsUUID()
   ownerId!: string;
@@ -35,6 +47,10 @@ export class CreatePackDto {
 }
 
 export class UpdatePackDto {
+  @IsBoolean()
+  @IsOptional()
+  isArchived?: boolean;
+
   @IsOptional()
   @IsUUID()
   ownerId?: string;
@@ -103,6 +119,10 @@ export class PackNoteDto {
 }
 
 export class PackDto {
+  @IsBoolean()
+  @IsNotEmpty()
+  isArchived!: boolean;
+
   @IsUUID()
   @IsNotEmpty()
   id!: string;

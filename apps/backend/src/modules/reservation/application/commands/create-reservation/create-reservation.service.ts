@@ -1,4 +1,5 @@
 import { DomainEventMetadata } from '@libs/ddd';
+import { GetPacksService } from '@modules/pack/application/queries/get-packs/get-packs.service';
 import { ReservationRepositoryPort } from '@modules/reservation/domain/ports/reservation.repository.port';
 import { ReservationDomainService } from '@modules/reservation/domain/reservation.domain-service';
 import { ReservationEntity } from '@modules/reservation/domain/reservation.entity';
@@ -23,6 +24,7 @@ export class CreateReservationService implements ICommandHandler<CreateReservati
     private readonly reservationDomainService: ReservationDomainService,
     private readonly updateReservationWishService: UpdateReservationWishService,
     private readonly createReservationWishService: CreateReservationWishService,
+    private readonly getPacksService: GetPacksService,
   ) {}
 
   async execute({
@@ -30,6 +32,7 @@ export class CreateReservationService implements ICommandHandler<CreateReservati
     metadata,
     explanationTable,
   }: CreateReservationCommand): Promise<void> {
+    await this.getPacksService.ensurePacksAreActive([inputReservation.packId]);
     await this.reservationDomainService.validateCreateReservation(inputReservation);
     const reservation = await this.createWishIfNeeded(inputReservation, metadata);
 
