@@ -34,7 +34,7 @@
       </div>
     </div>
     <CreateReservationWishModal
-      :packs="packs"
+      :packs="activePacks"
       :has-unclosed-old-reservation="hasUnclosedOldReservation"
     />
   </main>
@@ -50,7 +50,7 @@ definePageMeta({
 
 const { reservationWishes, loading, error, getReservationWishes } = useReservationWish();
 
-const { packs, getPacks } = usePack();
+const { packs, activePacks, getPacks } = usePack();
 
 const selectedStatuses = ref<Set<ReservationWishStatusDto>>(
   new Set([ReservationWishStatusDto.PENDING, ReservationWishStatusDto.CONFIRMED]),
