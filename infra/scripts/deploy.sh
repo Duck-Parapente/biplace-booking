@@ -11,6 +11,7 @@ Environment variables:
   REMOTE_HOST   SSH host (default: duck-tower)
   REMOTE_PATH   Remote directory (default: /srv)
   SCP_NREQUESTS Concurrent SFTP requests (unset: scp default; use 1 on mobile hotspots)
+  DISABLE_TCP_TSO Set to 1 to temporarily disable macOS TCP offload during uploads (uses sudo)
   SKIP_SCP      If set (non-empty), skip scp step
   BUILD_PLATFORM Override platform (default: linux/amd64)
 
@@ -135,6 +136,28 @@ transfer_env_file() {
   }
 }
 
+transfer_files() (
+  # Scope the cleanup traps to uploads, before remote sync and restart.
+  if [[ "${DISABLE_TCP_TSO:-}" == "1" ]]; then
+    if [[ "$(uname -s)" != "Darwin" ]]; then
+      echo "Error: DISABLE_TCP_TSO=1 is only supported on macOS." >&2
+      exit 1
+    fi
+
+    original_tcp_tso="$(sysctl -n net.inet.tcp.tso)"
+    if [[ "${original_tcp_tso}" != "0" ]]; then
+      trap 'sudo sysctl -w "net.inet.tcp.tso=${original_tcp_tso}" || exit 1' EXIT
+      trap 'exit 130' INT
+      trap 'exit 143' TERM
+      echo "[network] Temporarily disabling TCP segmentation offload for uploads..."
+      sudo sysctl -w net.inet.tcp.tso=0
+    fi
+  fi
+
+  transfer_archive
+  transfer_env_file
+)
+
 remote_git_sync() {
   echo "[4/5] Remote git sync in ${REMOTE_APP_DIR} (branch: ${ENVIRONMENT})..."
   if ssh "${REMOTE_HOST}" "cd '${REMOTE_APP_DIR}' && git fetch origin && git checkout ${ENVIRONMENT} && git reset --hard origin/${ENVIRONMENT}"; then
@@ -163,8 +186,7 @@ run() {
   build_image
   save_archive
   maybe_skip_scp
-  transfer_archive
-  transfer_env_file
+  transfer_files
   remote_git_sync
   remote_restart
   echo "Done."

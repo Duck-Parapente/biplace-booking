@@ -22,18 +22,20 @@ Pour déployer un environnement, tu peux lancer `pnpm deploy:(staging|prod)` dep
 ### Déployer en partage de connexion
 
 Si le build réussit mais que le transfert reste sur `stalled` puis échoue avec
-`ssh_packet_write_poll: ... Result too large`, teste l'envoi avec une seule requête
-SFTP à la fois :
+`ssh_packet_write_poll: ... Result too large`, une seule requête SFTP à la fois ne
+suffit pas toujours. Sur macOS, le contournement suivant a permis de transférer une
+archive complète de 210 Mo en partage de connexion Wi-Fi :
 
 ```bash
-scp -X nrequests=1 .tmp/prod-biplace.tar.gz duck-tower:/srv/
+DISABLE_TCP_TSO=1 SCP_NREQUESTS=1 pnpm deploy:prod
 ```
 
-Si ce transfert réussit, utilise le même réglage pour le déploiement complet :
-
-```bash
-SCP_NREQUESTS=1 pnpm deploy:prod
-```
+`DISABLE_TCP_TSO=1` désactive temporairement TCP Segmentation Offload pendant les
+deux envois, avec `sudo`, puis restaure sa valeur initiale avant la synchronisation
+Git et le redémarrage. La restauration est aussi exécutée si le transfert échoue
+ou est interrompu. Ce réglage est global au Mac pendant les envois ; il n'est pas
+modifié si l'option est absente ou si TSO est déjà désactivé. Cette option nécessite
+macOS.
 
 `SCP_NREQUESTS` s'applique aux transferts de l'archive et du fichier d'environnement,
 en staging comme en prod. Sans cette variable, `scp` conserve son comportement
