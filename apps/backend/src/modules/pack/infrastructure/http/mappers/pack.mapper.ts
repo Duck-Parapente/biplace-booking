@@ -7,6 +7,7 @@ export function mapPackToDto(pack: PackEntity): PackDto {
     id: pack.id.uuid,
     ownerId: pack.ownerId.uuid,
     label: pack.label,
+    isArchived: pack.isArchived,
     flightsHours: pack.flightsHours,
     flightsCount: pack.flightsCount,
     description: pack.description,

@@ -69,6 +69,7 @@ model Pack {
     ownerId               String
     owner                 User                        @relation(fields: [ownerId], references: [id])
     label                 String
+    isArchived            Boolean                     @default(false)
     flightsHours          Int
     flightsCount          Int
     createdAt             DateTime                    @db.Timestamptz(3)

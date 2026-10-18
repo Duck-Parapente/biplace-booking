@@ -39,7 +39,7 @@ export class AttributePacksService {
 
   async attributePacks(): Promise<void> {
     const errors: Array<{ date: string; error: Error }> = [];
-    const allPacks = await this.getPacksService.execute();
+    const allPacks = await this.getPacksService.execute({ includeArchived: false });
 
     const { startDayOffset, endDayOffset } = this.getDateBoundaries();
     const todayInParis = DateValueObject.todayInParis();

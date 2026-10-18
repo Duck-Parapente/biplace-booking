@@ -39,6 +39,7 @@ export class PackRepository implements PackRepositoryPort {
         id: pack.id.uuid,
         createdAt: pack.createdAt.value,
         label: pack.label,
+        isArchived: pack.isArchived,
         flightsHours: pack.flightsHours ?? 0,
         flightsCount: pack.flightsCount ?? 0,
         description: pack.description ?? null,
@@ -78,6 +79,7 @@ export class PackRepository implements PackRepositoryPort {
       where: { id: pack.id.uuid },
       data: {
         label: pack.label,
+        isArchived: pack.isArchived,
         flightsHours: pack.flightsHours,
         flightsCount: pack.flightsCount,
         ownerId: pack.ownerId.uuid,

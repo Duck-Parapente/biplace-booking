@@ -16,6 +16,7 @@ export class PackEntity extends AggregateRoot<PackProps> {
       createdAt: DateValueObject.fromDate(new Date()),
       props: {
         ...profile,
+        isArchived: profile.isArchived ?? false,
         flightsCount: profile.flightsCount ?? 0,
         flightsHours: profile.flightsHours ?? 0,
         description: profile.description ?? null,
@@ -45,6 +46,10 @@ export class PackEntity extends AggregateRoot<PackProps> {
         metadata,
       }),
     );
+  }
+
+  get isArchived() {
+    return this.props.isArchived;
   }
 
   get label() {

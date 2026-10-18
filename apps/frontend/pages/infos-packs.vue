@@ -100,7 +100,7 @@ const packOptions = computed<AutocompleteOption[]>(() => {
     .sort((a, b) => a.order - b.order)
     .map((pack) => ({
       value: pack.id,
-      label: pack.label,
+      label: pack.isArchived ? `${pack.label} (archivé)` : pack.label,
     }));
 });
 
