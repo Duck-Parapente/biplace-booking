@@ -19,22 +19,6 @@ Pour déployer un environnement, tu peux lancer `pnpm deploy:(staging|prod)` dep
 - La dézipper
 - Relancer les conteneurs qui sont up (caddy+db+backend)
 
-### Transfert bloqué en partage de connexion
-
-Si le build réussit mais que `scp` reste sur `stalled` puis coupe la connexion SSH,
-le problème se situe pendant le transfert. Le marquage QoS est une piste à tester :
-depuis la racine du projet, relance uniquement l'envoi de l'archive existante avec
-le marquage désactivé, sans reconstruire l'image ni redémarrer les conteneurs :
-
-```bash
-scp -o IPQoS=none .tmp/prod-biplace.tar.gz duck-tower:/srv/
-```
-
-Le script applique `IPQoS=none` aux transferts et commandes SSH par défaut. Ce
-contournement ne garantit pas de résoudre toutes les coupures réseau. Le réglage
-reste configurable via `SSH_IPQOS`, par exemple `SSH_IPQOS=cs0 pnpm deploy:prod`.
-Voir la [documentation OpenSSH sur IPQoS](https://man.openbsd.org/ssh_config.5#IPQoS).
-
 ## Crons spécifiques au projet
 
 ### Attribution automatique des packs
