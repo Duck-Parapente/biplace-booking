@@ -10,7 +10,6 @@ Automatically cleans previous local *-biplace.tar.gz archives (stored in .tmp/) 
 Environment variables:
   REMOTE_HOST   SSH host (default: duck-tower)
   REMOTE_PATH   Remote directory (default: /srv)
-  SSH_IPQOS     SSH packet marking (default: none; avoids QoS issues on mobile hotspots)
   SKIP_SCP      If set (non-empty), skip scp step
   BUILD_PLATFORM Override platform (default: linux/amd64)
 
@@ -38,7 +37,6 @@ parse_args() {
 setup_paths() {
   REMOTE_HOST="${REMOTE_HOST:-duck-tower}"
   REMOTE_PATH="${REMOTE_PATH:-/srv}"
-  SSH_OPTIONS=(-o "IPQoS=${SSH_IPQOS:-none}")
   PLATFORM="${BUILD_PLATFORM:-linux/amd64}"
   REMOTE_APP_DIR="/srv/${ENVIRONMENT}-biplace"
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -107,7 +105,7 @@ maybe_skip_scp() {
 
 transfer_archive() {
   echo "[3/5] Transferring ${ARCHIVE} to ${REMOTE_HOST}:${REMOTE_PATH}/"
-  scp "${SSH_OPTIONS[@]}" "${ARCHIVE}" "${REMOTE_HOST}:${REMOTE_PATH}/" || {
+  scp "${ARCHIVE}" "${REMOTE_HOST}:${REMOTE_PATH}/" || {
     echo "scp failed" >&2
     exit 1
   }
@@ -122,7 +120,7 @@ transfer_env_file() {
     return 0
   fi
 
-  scp "${SSH_OPTIONS[@]}" "${ENV_FILE}" "${REMOTE_HOST}:${REMOTE_APP_DIR}/infra/.env" || {
+  scp "${ENV_FILE}" "${REMOTE_HOST}:${REMOTE_APP_DIR}/infra/.env" || {
     echo "env file upload failed" >&2
     exit 1
   }
@@ -130,7 +128,7 @@ transfer_env_file() {
 
 remote_git_sync() {
   echo "[4/5] Remote git sync in ${REMOTE_APP_DIR} (branch: ${ENVIRONMENT})..."
-  if ssh "${SSH_OPTIONS[@]}" "${REMOTE_HOST}" "cd '${REMOTE_APP_DIR}' && git fetch origin && git checkout ${ENVIRONMENT} && git reset --hard origin/${ENVIRONMENT}"; then
+  if ssh "${REMOTE_HOST}" "cd '${REMOTE_APP_DIR}' && git fetch origin && git checkout ${ENVIRONMENT} && git reset --hard origin/${ENVIRONMENT}"; then
     echo "Remote git sync completed."
   else
     echo "Remote git sync failed (directory or branch may be invalid)." >&2
@@ -140,7 +138,7 @@ remote_git_sync() {
 remote_restart() {
   local cmd="${REMOTE_APP_DIR}/infra/scripts/restart-app.sh"
   echo "[5/5] Executing remote restart: ${cmd}"
-  if ssh "${SSH_OPTIONS[@]}" "${REMOTE_HOST}" "${cmd}"; then
+  if ssh "${REMOTE_HOST}" "${cmd}"; then
     echo "Remote restart completed."
     echo "[info] Prisma migrations will run inside the container (CMD runs 'prisma migrate deploy')."
   else
