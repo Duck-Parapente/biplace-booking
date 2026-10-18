@@ -10,6 +10,7 @@ Automatically cleans previous local *-biplace.tar.gz archives (stored in .tmp/) 
 Environment variables:
   REMOTE_HOST   SSH host (default: duck-tower)
   REMOTE_PATH   Remote directory (default: /srv)
+  SCP_NREQUESTS Concurrent SFTP requests (unset: scp default; use 1 on mobile hotspots)
   SKIP_SCP      If set (non-empty), skip scp step
   BUILD_PLATFORM Override platform (default: linux/amd64)
 
@@ -103,9 +104,17 @@ maybe_skip_scp() {
   fi
 }
 
+scp_with_options() {
+  if [[ -n "${SCP_NREQUESTS:-}" ]]; then
+    scp -X "nrequests=${SCP_NREQUESTS}" "$@"
+  else
+    scp "$@"
+  fi
+}
+
 transfer_archive() {
   echo "[3/5] Transferring ${ARCHIVE} to ${REMOTE_HOST}:${REMOTE_PATH}/"
-  scp "${ARCHIVE}" "${REMOTE_HOST}:${REMOTE_PATH}/" || {
+  scp_with_options "${ARCHIVE}" "${REMOTE_HOST}:${REMOTE_PATH}/" || {
     echo "scp failed" >&2
     exit 1
   }
@@ -120,7 +129,7 @@ transfer_env_file() {
     return 0
   fi
 
-  scp "${ENV_FILE}" "${REMOTE_HOST}:${REMOTE_APP_DIR}/infra/.env" || {
+  scp_with_options "${ENV_FILE}" "${REMOTE_HOST}:${REMOTE_APP_DIR}/infra/.env" || {
     echo "env file upload failed" >&2
     exit 1
   }

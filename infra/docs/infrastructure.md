@@ -19,6 +19,28 @@ Pour déployer un environnement, tu peux lancer `pnpm deploy:(staging|prod)` dep
 - La dézipper
 - Relancer les conteneurs qui sont up (caddy+db+backend)
 
+### Déployer en partage de connexion
+
+Si le build réussit mais que le transfert reste sur `stalled` puis échoue avec
+`ssh_packet_write_poll: ... Result too large`, teste l'envoi avec une seule requête
+SFTP à la fois :
+
+```bash
+scp -X nrequests=1 .tmp/prod-biplace.tar.gz duck-tower:/srv/
+```
+
+Si ce transfert réussit, utilise le même réglage pour le déploiement complet :
+
+```bash
+SCP_NREQUESTS=1 pnpm deploy:prod
+```
+
+`SCP_NREQUESTS` s'applique aux transferts de l'archive et du fichier d'environnement,
+en staging comme en prod. Sans cette variable, `scp` conserve son comportement
+habituel. Réduire le nombre de requêtes simultanées peut ralentir les transferts.
+L'option nécessite un client `scp` qui accepte `-X nrequests` ; voir la
+[documentation OpenSSH](https://man.openbsd.org/scp.1#X).
+
 ## Crons spécifiques au projet
 
 ### Attribution automatique des packs
