@@ -9,6 +9,7 @@ type PackInfo = {
   id: UUID;
   label: string;
   isArchived: boolean;
+  archivedAt: DateValueObject | null;
 };
 
 @Injectable()
@@ -67,7 +68,11 @@ export class PlanningDomainService {
     const packsForDate: PlanningPackData[] = [];
 
     for (const pack of allPacks) {
-      if (pack.isArchived && !isPastDate) {
+      if (
+        pack.isArchived &&
+        (!pack.archivedAt ||
+          !date.isBefore(pack.archivedAt.interpretAsParisTime().startOfDayInUTC()))
+      ) {
         continue;
       }
 

@@ -9,12 +9,13 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Pack } from '@prisma/client';
 
 const toEntity = (pack: Pack): PackEntity => {
-  const { id, ownerId, lastControlDate, lastRescueFoldingDate, ...otherProps } = pack;
+  const { id, ownerId, archivedAt, lastControlDate, lastRescueFoldingDate, ...otherProps } = pack;
   return new PackEntity({
     id: new UUID({ uuid: id }),
     createdAt: DateValueObject.fromDate(pack.createdAt),
     props: {
       ownerId: new UUID({ uuid: ownerId }),
+      archivedAt: archivedAt ? DateValueObject.fromDate(archivedAt) : null,
       lastControlDate: lastControlDate ? DateValueObject.fromDate(lastControlDate) : null,
       lastRescueFoldingDate: lastRescueFoldingDate
         ? DateValueObject.fromDate(lastRescueFoldingDate)
@@ -40,6 +41,7 @@ export class PackRepository implements PackRepositoryPort {
         createdAt: pack.createdAt.value,
         label: pack.label,
         isArchived: pack.isArchived,
+        archivedAt: pack.archivedAt?.value ?? null,
         flightsHours: pack.flightsHours ?? 0,
         flightsCount: pack.flightsCount ?? 0,
         description: pack.description ?? null,
@@ -80,6 +82,7 @@ export class PackRepository implements PackRepositoryPort {
       data: {
         label: pack.label,
         isArchived: pack.isArchived,
+        archivedAt: pack.archivedAt?.value ?? null,
         flightsHours: pack.flightsHours,
         flightsCount: pack.flightsCount,
         ownerId: pack.ownerId.uuid,
