@@ -115,7 +115,7 @@ describe('Pack archiving across reservation use cases', () => {
     'hides archived packs from today and future planning (day offset: %s)',
     async (dayOffset) => {
       await archivePack();
-      const planningStart = DateValueObject.now().startOfDayInUTC(dayOffset);
+      const planningStart = DateValueObject.todayInParis().startOfDayInUTC(dayOffset);
       const planningEnd = planningStart.startOfDayInUTC(1);
       reservations.findConfirmedAndClosedReservationsByDateRange.mockResolvedValue([
         {
@@ -138,6 +138,123 @@ describe('Pack archiving across reservation use cases', () => {
       expect(days[0].packs.map((pack) => pack.packLabel)).toEqual(['Pack actif']);
     },
   );
+
+  it.each(['2026-06-10', '2026-06-11'])(
+    'keeps reservations on or after archiving hidden once their date is in the past (%s)',
+    async (reservationDate) => {
+      jest.useFakeTimers({ now: new Date('2026-06-10T12:00:00Z') });
+      try {
+        await archivePack();
+        const planningStart = DateValueObject.fromDateString(reservationDate);
+        const planningEnd = planningStart.startOfDayInUTC(1);
+        reservations.findConfirmedAndClosedReservationsByDateRange.mockResolvedValue([
+          {
+            id: UUID.random(),
+            packId: pack.id,
+            startingDate: planningStart,
+            endingDate: planningEnd,
+            context: 'CLASSIC',
+            isCancelable: false,
+          },
+        ]);
+        const planning = new GetPlanningService(
+          reservations,
+          wishes,
+          new PlanningDomainService(),
+          getPacks,
+        );
+
+        jest.setSystemTime(new Date('2026-06-20T12:00:00Z'));
+        const days = await planning.execute(planningStart, planningEnd);
+        expect(days).toHaveLength(1);
+        expect(days[0].packs).toEqual([]);
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
+  it.each(['2026-06-10T12:00:00Z', '2026-06-09T22:30:00Z'])(
+    'uses the Paris archive day to preserve history and restore later reservations (%s)',
+    async (archiveTime) => {
+      jest.useFakeTimers({ now: new Date(archiveTime) });
+      try {
+        await archivePack();
+        const beforeArchive = DateValueObject.fromDateString('2026-06-09');
+        const archiveDay = beforeArchive.startOfDayInUTC(1);
+        const afterArchive = beforeArchive.startOfDayInUTC(2);
+        const planningEnd = beforeArchive.startOfDayInUTC(3);
+        reservations.findConfirmedAndClosedReservationsByDateRange.mockResolvedValue(
+          [beforeArchive, archiveDay, afterArchive].map((startingDate) => ({
+            id: UUID.random(),
+            packId: pack.id,
+            startingDate,
+            endingDate: startingDate.startOfDayInUTC(1),
+            context: 'CLASSIC',
+            isCancelable: false,
+          })),
+        );
+        const planning = new GetPlanningService(
+          reservations,
+          wishes,
+          new PlanningDomainService(),
+          getPacks,
+        );
+
+        jest.setSystemTime(new Date('2026-06-20T12:00:00Z'));
+        const archivedDays = await planning.execute(beforeArchive, planningEnd);
+        expect(archivedDays.map(({ packs }) => packs.map(({ packLabel }) => packLabel))).toEqual([
+          [pack.label],
+          [],
+          [],
+        ]);
+
+        await archivePack(false);
+        const restoredDays = await planning.execute(beforeArchive, planningEnd);
+        expect(restoredDays.map(({ packs }) => packs.map(({ packLabel }) => packLabel))).toEqual([
+          [pack.label],
+          [pack.label],
+          [pack.label],
+        ]);
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
+  it('sets the archive date only on transitions to archived and clears it on restoration', async () => {
+    jest.useFakeTimers({ now: new Date('2026-06-10T12:00:00Z') });
+    try {
+      expect(pack.archivedAt).toBeNull();
+      await archivePack();
+      expect(pack.archivedAt?.value).toEqual(new Date('2026-06-10T12:00:00Z'));
+
+      jest.setSystemTime(new Date('2026-06-20T12:00:00Z'));
+      await archivePack();
+      pack.update({ label: 'Pack renommé' }, { userId });
+      expect(pack.archivedAt?.value).toEqual(new Date('2026-06-10T12:00:00Z'));
+
+      await archivePack(false);
+      expect(pack.archivedAt).toBeNull();
+      await archivePack();
+      expect(pack.archivedAt?.value).toEqual(new Date('2026-06-20T12:00:00Z'));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('dates archiving when a pack is created already archived', () => {
+    jest.useFakeTimers({ now: new Date('2026-06-10T12:00:00Z') });
+    try {
+      const archivedPack = PackEntity.create(
+        { ownerId: userId, label: 'Archivé', isArchived: true },
+        {},
+      );
+      expect(archivedPack.archivedAt?.value).toEqual(new Date('2026-06-10T12:00:00Z'));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 
   it('keeps past reservations of archived packs visible in the planning', async () => {
     await archivePack();

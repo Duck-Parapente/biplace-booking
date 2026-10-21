@@ -17,6 +17,7 @@ export class PackEntity extends AggregateRoot<PackProps> {
       props: {
         ...profile,
         isArchived: profile.isArchived ?? false,
+        archivedAt: profile.isArchived ? DateValueObject.now() : null,
         flightsCount: profile.flightsCount ?? 0,
         flightsHours: profile.flightsHours ?? 0,
         description: profile.description ?? null,
@@ -37,6 +38,9 @@ export class PackEntity extends AggregateRoot<PackProps> {
   }
 
   update(updates: UpdatePackProps, metadata: DomainEventMetadata): void {
+    if (updates.isArchived !== undefined && updates.isArchived !== this.isArchived) {
+      this.props.archivedAt = updates.isArchived ? DateValueObject.now() : null;
+    }
     Object.assign(this.props, updates);
 
     this.addEvent(
@@ -50,6 +54,10 @@ export class PackEntity extends AggregateRoot<PackProps> {
 
   get isArchived() {
     return this.props.isArchived;
+  }
+
+  get archivedAt() {
+    return this.props.archivedAt;
   }
 
   get label() {

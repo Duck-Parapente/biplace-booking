@@ -15,6 +15,7 @@ export interface PackProfile {
 
 export type PackProps = Required<PackProfile> & {
   order: number;
+  archivedAt: DateValueObject | null;
 };
 
 export type CreatePackProps = PackProfile;
