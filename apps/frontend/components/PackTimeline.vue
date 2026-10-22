@@ -66,9 +66,11 @@
             >
               <p class="text-xs text-gray-400">{{ formatDate(item.data.createdAt) }}</p>
               <p class="text-sm text-gray-700 whitespace-pre-line">{{ item.data.content }}</p>
-              <p v-if="item.data.createdById" class="text-xs text-amber-700 text-right">
-                — {{ getUserName(item.data.createdById) }}
-              </p>
+              <div v-if="item.data.createdById" class="text-xs text-amber-700 flex justify-end">
+                <UserContactDetails :user-id="item.data.createdById">
+                  — {{ getUserName(item.data.createdById) }}
+                </UserContactDetails>
+              </div>
             </div>
 
             <div
@@ -101,9 +103,11 @@
                 </div>
               </div>
 
-              <div v-if="item.data.userId" class="mb-2 text-sm flex items-center gap-2">
+              <div v-if="item.data.userId" class="mb-2 text-sm flex items-start gap-2">
                 <span class="font-semibold">Pilote:</span>
-                <PilotDisplay :display-name="getUserName(item.data.userId)" />
+                <UserContactDetails :user-id="item.data.userId">
+                  <PilotDisplay :display-name="getUserName(item.data.userId)" />
+                </UserContactDetails>
                 <template v-if="editMode">
                   <span class="font-semibold text-xl text-gray-200">&nbsp;/&nbsp;</span>
                   <CostDisplay :cost="item.data.manualCost ?? item.data.automaticCost ?? 0" />
