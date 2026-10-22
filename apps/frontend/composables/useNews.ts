@@ -7,6 +7,13 @@ interface NewsEntry {
 
 const NEWS: NewsEntry[] = [
   {
+    version: 5,
+    date: '2026-10-22',
+    title: 'Contacter un pilote depuis le carnet de vol',
+    content:
+      'Dans « Infos packs », cliquez sur le nom d’un pilote ou de l’auteur d’une note dans le carnet de vol pour afficher ses coordonnées.<br><br>Les liens téléphone et email permettent de le contacter directement, comme dans la liste des contacts.',
+  },
+  {
     version: 4,
     date: '2026-06-24',
     title: 'Accessoires partagés',
