@@ -90,26 +90,11 @@
                 </div>
 
                 <!-- Contact icons vertically -->
-                <div class="flex flex-col gap-1.5">
-                  <a
-                    v-if="user.phoneNumber"
-                    :href="`tel:${user.phoneNumber}`"
-                    class="px-2 py-1 bg-gradient-to-r from-primary-50 to-primary-100 text-primary-700 rounded-md hover:from-primary-100 hover:to-primary-200 transition-all duration-200 text-base border border-primary-200 shadow-sm hover:shadow"
-                    :title="user.phoneNumber"
-                    @click.stop
-                  >
-                    📞
-                  </a>
-                  <a
-                    v-if="user.email"
-                    :href="`mailto:${user.email}`"
-                    class="px-2 py-1 bg-gradient-to-r from-secondary-50 to-secondary-100 text-secondary-700 rounded-md hover:from-secondary-100 hover:to-secondary-200 transition-all duration-200 text-base border border-secondary-200 shadow-sm hover:shadow"
-                    :title="user.email"
-                    @click.stop
-                  >
-                    ✉️
-                  </a>
-                </div>
+                <UserContactLinks
+                  :phone-number="user.phoneNumber"
+                  :email="user.email"
+                  class="flex-col"
+                />
               </div>
             </div>
           </div>
