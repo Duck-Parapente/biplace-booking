@@ -1,9 +1,11 @@
-FROM node:20-bookworm-slim AS build
+ARG NODE_VERSION=24.22.1
+
+FROM node:${NODE_VERSION}-bookworm-slim AS build
 WORKDIR /app
 ENV NODE_OPTIONS=--dns-result-order=ipv4first
 
 # Enable corepack and set pnpm version
-RUN corepack enable && corepack prepare pnpm@8.15.4 --activate
+RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
 
 # Install OpenSSL (needed for Prisma)
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
@@ -35,11 +37,11 @@ RUN pnpm prune --prod
 # -------------------------------
 # Production image
 # -------------------------------
-FROM node:20-bookworm-slim AS prod
+FROM node:${NODE_VERSION}-bookworm-slim AS prod
 WORKDIR /app
 ENV NODE_ENV=production
 
-RUN corepack enable && corepack prepare pnpm@8.15.4 --activate
+RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
 
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 
