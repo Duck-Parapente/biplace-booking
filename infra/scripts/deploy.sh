@@ -84,6 +84,7 @@ build_image() {
     exit 2
   }
   docker buildx build \
+    --pull \
     --platform "${PLATFORM}" \
     -t "${IMAGE_TAG}" \
     -f apps/backend/Dockerfile \
