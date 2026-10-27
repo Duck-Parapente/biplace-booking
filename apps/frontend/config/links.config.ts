@@ -1,5 +1,5 @@
 export const adhesionLink =
-  'https://www.helloasso.com/associations/duck/adhesions/adhesion-biplace-duck-2026';
+  'https://www.helloasso.com/associations/duck/adhesions/adhesion-annuelle-biplace-duck-2027';
 export const participationLink =
   'https://www.helloasso.com/associations/duck/boutiques/participation-biplace-duck-2026';
 export const biplaceReservationsChannel =
