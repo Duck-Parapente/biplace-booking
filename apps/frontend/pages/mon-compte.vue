@@ -8,9 +8,9 @@
         <div v-if="isCityMissing" role="alert">
           <p class="font-medium mb-1">Il manque ta ville</p>
           <p id="city-help" class="text-xs">
-            Garde le numéro et le nom de la rue dans <strong>Adresse</strong> (ex. 12 rue des
-            Lilas). Indique ta commune dans <strong>Ville</strong> (ex. Annecy), puis clique sur
-            <strong>Mettre à jour</strong>.
+            Indique le numéro, la rue et le code postal dans <strong>Adresse</strong> (ex. 26 Av.
+            Félix Viallet, 38000). Saisis ta commune dans <strong>Ville</strong> (ex. Grenoble),
+            puis clique sur <strong>Mettre à jour</strong>.
           </p>
         </div>
         <template v-else>
