@@ -25,6 +25,28 @@ export class AuthProviderAdapter implements AuthProviderPort {
     });
   }
 
+  async setRoleMembership(
+    externalAuthId: string,
+    roleId: string,
+    assigned: boolean,
+  ): Promise<void> {
+    const roles = this.managementClient.users.roles;
+    const options = { abortSignal: AbortSignal.timeout(10_000), maxRetries: 0 };
+    const currentRoles = await roles.list(externalAuthId, {}, options);
+    for await (const role of currentRoles) {
+      if (role.id === roleId) {
+        if (!assigned) {
+          await roles.delete(externalAuthId, { roles: [roleId] }, options);
+        }
+        return;
+      }
+    }
+
+    if (assigned) {
+      await roles.assign(externalAuthId, { roles: [roleId] }, options);
+    }
+  }
+
   async findOrCreate(email: Email): Promise<string> {
     try {
       const existing = await this.findByEmail(email.email);
