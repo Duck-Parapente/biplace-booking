@@ -13,13 +13,9 @@
           {{ formatWeekRange(currentWeekStart) }}
         </p>
         <button
-          @click="goToCurrentWeek"
-          :disabled="isCurrentWeek"
-          :class="
-            isCurrentWeek ? 'text-gray-400' : 'text-blue-500 hover:text-blue-600 hover:bg-blue-50'
-          "
-          class="transition-all duration-200 p-1 rounded-lg"
-          aria-label="Revenir à la semaine actuelle"
+          @click="$emit('today')"
+          class="transition-all duration-200 p-1 rounded-lg text-blue-500 hover:text-blue-600 hover:bg-blue-50"
+          aria-label="Revenir à aujourd’hui"
         >
           <IconTarget class="w-4 h-4" />
         </button>
@@ -36,20 +32,13 @@
 </template>
 
 <script setup lang="ts">
-import { formatWeekRange, getMonday } from '~/composables/useDateHelpers';
+import { formatWeekRange } from '~/composables/useDateHelpers';
 
-const currentWeekStart = defineModel<Date>({ required: true });
+defineProps<{ currentWeekStart: Date }>();
 
 defineEmits<{
   next: [];
   previous: [];
+  today: [];
 }>();
-
-const isCurrentWeek = computed(
-  () => currentWeekStart.value.toDateString() === getMonday(new Date()).toDateString(),
-);
-
-function goToCurrentWeek() {
-  currentWeekStart.value = getMonday(new Date());
-}
 </script>

@@ -1,10 +1,10 @@
 <template>
   <main class="h-full flex flex-col bg-gray-50 overflow-hidden">
     <PlanningWeekSelector
-      :model-value="currentWeekStart"
-      @update:model-value="goToWeek"
+      :current-week-start="currentWeekStart"
       @next="nextWeek"
       @previous="previousWeek"
+      @today="goToToday"
     />
     <PlanningPackFilter
       :sorted-packs="packs"
@@ -35,6 +35,7 @@
           <PlanningDayCard
             v-for="day in week.days"
             :key="day.date"
+            :data-planning-day="day.date.slice(0, 10)"
             :day="{ ...day, packs: day.packs.filter((pack) => selectedPacks.has(pack.packId)) }"
             :is-expanded="expandedDays.has(day.date)"
             @toggle-expanded="toggleDay(day.date)"
@@ -84,17 +85,7 @@ const { getPacks } = usePack();
 const { resetSubmissionState } = useReservationForm();
 const { selectedPacks, togglePack, setSelectedPacks } = useSelectedPacks();
 
-const thisWeek = getMonday(new Date());
-const { value: storedWeekStart } = useLocalStorage(
-  'planning-week-start',
-  planningDateKey(thisWeek),
-);
-const storedDate = new Date(`${storedWeekStart.value}T12:00:00`);
-const currentWeekStart = ref(isNaN(storedDate.getTime()) ? thisWeek : getMonday(storedDate));
-watch(currentWeekStart, (date) => {
-  storedWeekStart.value = planningDateKey(date);
-});
-
+const currentWeekStart = ref(getMonday(new Date()));
 const weeks = ref<PlanningWeek[]>([]);
 const packs = computed(() => {
   const byId = new Map<string, PackPlanningDto>();
@@ -117,6 +108,7 @@ watch(packs, (available, previous) => {
 
 const scrollContainer = ref<HTMLElement | null>(null);
 const failedRequests = reactive(new Map<string, () => Promise<void>>());
+let firstLoadedDate: Date | undefined;
 let loadingNextVersion: number | undefined;
 let navigationVersion = 0;
 let rangeVersion = 0;
@@ -129,46 +121,57 @@ function retryPlanning() {
   for (const retry of retries) void retry();
 }
 
-function weekSection(key: string) {
-  return scrollContainer.value?.querySelector<HTMLElement>(`[data-week="${key}"]`);
+function dayCard(key: string) {
+  return scrollContainer.value?.querySelector<HTMLElement>(`[data-planning-day="${key}"]`);
 }
 
-async function goToWeek(date: Date) {
+async function goToDate(date: Date, resetRange = false) {
   const key = planningDateKey(date);
+  const weekStart = getMonday(date);
   const version = ++navigationVersion;
   jumping = true;
   failedRequests.delete('navigation');
 
   try {
-    if (!weekSection(key)) {
-      const loaded = await fetchWeeks(date, shiftPlanningWeek(date, 1));
+    if (resetRange || !dayCard(key)) {
+      const loaded = await fetchWeeks(date, shiftPlanningWeek(weekStart, 1));
       if (version !== navigationVersion) return;
       rangeVersion++;
       refreshing = false;
       failedRequests.clear();
+      firstLoadedDate = date;
       weeks.value = loaded;
       await nextTick();
     }
     if (version !== navigationVersion) return;
 
-    const section = weekSection(key);
-    if (scrollContainer.value && section) {
-      scrollContainer.value.scrollTop = section.offsetTop;
-      currentWeekStart.value = date;
+    const card = dayCard(key);
+    if (scrollContainer.value && card) {
+      scrollContainer.value.scrollTop = card.offsetTop;
+      currentWeekStart.value = weekStart;
     }
   } catch {
-    if (version === navigationVersion) failedRequests.set('navigation', () => goToWeek(date));
+    if (version === navigationVersion) {
+      failedRequests.set('navigation', () => goToDate(date, resetRange));
+    }
   } finally {
     if (version === navigationVersion) jumping = false;
   }
 }
 
 function nextWeek() {
-  void goToWeek(shiftPlanningWeek(currentWeekStart.value, 1));
+  void goToDate(shiftPlanningWeek(currentWeekStart.value, 1));
 }
 
 function previousWeek() {
-  void goToWeek(shiftPlanningWeek(currentWeekStart.value, -1));
+  void goToDate(shiftPlanningWeek(currentWeekStart.value, -1));
+}
+
+function goToToday() {
+  const today = new Date();
+  const resetRange =
+    !!firstLoadedDate && planningDateKey(firstLoadedDate) !== planningDateKey(today);
+  return goToDate(today, resetRange);
 }
 
 useSwipe(scrollContainer, {
@@ -221,14 +224,13 @@ function handleScroll() {
 }
 
 async function refreshPlanning() {
-  const first = weeks.value[0];
   const last = weeks.value.at(-1);
-  if (!first || !last) return;
+  if (!firstLoadedDate || !last) return;
 
   const version = ++rangeVersion;
   refreshing = true;
   try {
-    const loaded = await fetchWeeks(first.start, last.start);
+    const loaded = await fetchWeeks(firstLoadedDate, last.start);
     if (rangeVersion === version) {
       weeks.value = loaded;
       failedRequests.delete('refresh');
@@ -245,7 +247,7 @@ async function refreshPlanning() {
 }
 
 onMounted(async () => {
-  await Promise.all([goToWeek(currentWeekStart.value), getUsers(), getUser(), getPacks()]);
+  await Promise.all([goToToday(), getUsers(), getUser(), getPacks()]);
 });
 
 const showCreateReservationModal = ref(false);
