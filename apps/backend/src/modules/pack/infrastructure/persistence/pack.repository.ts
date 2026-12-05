@@ -8,6 +8,8 @@ import { PackRepositoryPort } from '@modules/pack/domain/ports/pack.repository.p
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Pack } from '@prisma/client';
 
+import { PackManagerRoleSync } from './pack-manager-role-sync';
+
 const toEntity = (pack: Pack): PackEntity => {
   const { id, ownerId, archivedAt, lastControlDate, lastRescueFoldingDate, ...otherProps } = pack;
   return new PackEntity({
@@ -32,28 +34,31 @@ export class PackRepository implements PackRepositoryPort {
   constructor(
     @Inject(EVENT_EMITTER)
     private readonly eventEmitter: EventEmitterPort,
+    private readonly managerRoles: PackManagerRoleSync,
   ) {}
 
   async create(pack: PackEntity): Promise<void> {
-    await prisma.pack.create({
-      data: {
-        id: pack.id.uuid,
-        createdAt: pack.createdAt.value,
-        label: pack.label,
-        isArchived: pack.isArchived,
-        archivedAt: pack.archivedAt?.value ?? null,
-        flightsHours: pack.flightsHours ?? 0,
-        flightsCount: pack.flightsCount ?? 0,
-        description: pack.description ?? null,
-        details: pack.details ?? null,
-        lastControlDate: pack.lastControlDate?.value ?? null,
-        lastRescueFoldingDate: pack.lastRescueFoldingDate?.value ?? null,
-        order: pack.order,
-        owner: {
-          connect: { id: pack.ownerId.uuid },
+    await this.managerRoles.save(pack, undefined, (tx) =>
+      tx.pack.create({
+        data: {
+          id: pack.id.uuid,
+          createdAt: pack.createdAt.value,
+          label: pack.label,
+          isArchived: pack.isArchived,
+          archivedAt: pack.archivedAt?.value ?? null,
+          flightsHours: pack.flightsHours ?? 0,
+          flightsCount: pack.flightsCount ?? 0,
+          description: pack.description ?? null,
+          details: pack.details ?? null,
+          lastControlDate: pack.lastControlDate?.value ?? null,
+          lastRescueFoldingDate: pack.lastRescueFoldingDate?.value ?? null,
+          order: pack.order,
+          owner: {
+            connect: { id: pack.ownerId.uuid },
+          },
         },
-      },
-    });
+      }),
+    );
 
     await pack.publishEvents(this.eventEmitter);
     this.logger.log(`Pack created: ${pack.id.uuid}`);
@@ -77,21 +82,23 @@ export class PackRepository implements PackRepositoryPort {
   }
 
   async update(pack: PackEntity, previousOwnerId: UUID): Promise<void> {
-    await prisma.pack.update({
-      where: { id: pack.id.uuid },
-      data: {
-        label: pack.label,
-        isArchived: pack.isArchived,
-        archivedAt: pack.archivedAt?.value ?? null,
-        flightsHours: pack.flightsHours,
-        flightsCount: pack.flightsCount,
-        ownerId: previousOwnerId.equals(pack.ownerId) ? undefined : pack.ownerId.uuid,
-        description: pack.description,
-        details: pack.details,
-        lastControlDate: pack.lastControlDate?.value ?? null,
-        lastRescueFoldingDate: pack.lastRescueFoldingDate?.value ?? null,
-      },
-    });
+    await this.managerRoles.save(pack, previousOwnerId.uuid, (tx) =>
+      tx.pack.update({
+        where: { id: pack.id.uuid },
+        data: {
+          label: pack.label,
+          isArchived: pack.isArchived,
+          archivedAt: pack.archivedAt?.value ?? null,
+          flightsHours: pack.flightsHours,
+          flightsCount: pack.flightsCount,
+          ownerId: previousOwnerId.equals(pack.ownerId) ? undefined : pack.ownerId.uuid,
+          description: pack.description,
+          details: pack.details,
+          lastControlDate: pack.lastControlDate?.value ?? null,
+          lastRescueFoldingDate: pack.lastRescueFoldingDate?.value ?? null,
+        },
+      }),
+    );
 
     await pack.publishEvents(this.eventEmitter);
     this.logger.log(`Pack updated: ${pack.id.uuid}`);
