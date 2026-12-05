@@ -1,14 +1,7 @@
 <template>
-  <div
-    :class="[
-      'rounded shadow-sm',
-      isBeforeToday(day.date) ? 'bg-gray-100 border border-gray-200' : '',
-      isToday(day.date) ? 'bg-white border-2 border-gray-700' : '',
-      !isBeforeToday(day.date) && !isToday(day.date) ? 'bg-white border border-gray-200' : '',
-    ]"
-  >
+  <div class="rounded shadow-sm" :class="dayAppearance">
     <div
-      @click="toggleExpanded"
+      @click="emit('toggle-expanded')"
       class="px-3 py-1.5 cursor-pointer hover:bg-gray-100 transition"
       :class="isExpanded ? 'border-b border-gray-200' : ''"
     >
@@ -24,27 +17,27 @@
 
       <!-- Pack Status Tags (when collapsed) -->
       <div v-if="!isExpanded" class="flex flex-wrap gap-1 mt-2">
-        <template v-for="pack in day.packs" :key="pack.packId">
-          <NuxtLink v-if="!isBeforeToday(day.date)" :to="getCreateWishLink(pack)" class="group">
+        <template v-for="{ pack, status } in packRows" :key="pack.packId">
+          <NuxtLink v-if="!isPastDay" :to="getCreateWishLink(pack)" class="group">
             <BaseTag
               rounded="rounded"
-              :variant="getPackStatusConfig(pack).variant"
+              :variant="status.variant"
               class="transition group-hover:brightness-90"
             >
               {{ pack.packLabel }}
             </BaseTag>
           </NuxtLink>
-          <BaseTag v-else rounded="rounded" :variant="getPackStatusConfig(pack).variant">
+          <BaseTag v-else rounded="rounded" :variant="status.variant">
             {{ pack.packLabel }}
           </BaseTag>
         </template>
       </div>
     </div>
 
-    <div v-show="isExpanded" class="p-2 space-y-1.5">
+    <div v-if="isExpanded" class="p-2 space-y-1.5">
       <!-- Pack Slot -->
       <div
-        v-for="pack in day.packs"
+        v-for="{ pack, status } in packRows"
         :key="pack.packId"
         class="border border-gray-200 rounded p-2 bg-gray-50"
       >
@@ -54,32 +47,24 @@
           <div class="flex flex-col items-end gap-1">
             <div class="flex items-stretch gap-1 text-sm">
               <NuxtLink
-                v-if="getPackStatusConfig(pack).status !== 'reserved' && !isBeforeToday(day.date)"
+                v-if="!pack.reservation && !isPastDay"
                 :to="getCreateWishLink(pack)"
                 class="group"
               >
                 <BaseTag
                   rounded="rounded"
-                  :variant="getPackStatusConfig(pack).variant"
+                  :variant="status.variant"
                   class="transition group-hover:brightness-90"
                 >
-                  <component :is="getPackStatusConfig(pack).icon" class="w-3 h-3 mr-1" />
-                  {{ getPackStatusConfig(pack).label }}
+                  <component :is="status.icon" class="w-3 h-3 mr-1" />
+                  {{ status.label }}
                 </BaseTag>
               </NuxtLink>
-              <BaseTag
-                v-else-if="getPackStatusConfig(pack).status !== 'reserved'"
-                rounded="rounded"
-                :variant="getPackStatusConfig(pack).variant"
-              >
-                <component :is="getPackStatusConfig(pack).icon" class="w-3 h-3 mr-1" />
-                {{ getPackStatusConfig(pack).label }}
+              <BaseTag v-else-if="!pack.reservation" rounded="rounded" :variant="status.variant">
+                <component :is="status.icon" class="w-3 h-3 mr-1" />
+                {{ status.label }}
               </BaseTag>
-              <PilotDisplay
-                v-else
-                :display-name="getPackStatusConfig(pack).label"
-                variant="danger"
-              />
+              <PilotDisplay v-else :display-name="status.label" variant="danger" />
               <button
                 v-if="pack.reservation && canCancelReservation(pack)"
                 @click="handleCancelReservation(pack.reservation.id)"
@@ -92,14 +77,14 @@
 
             <!-- User Contact Info -->
             <div v-if="pack.reservation" class="space-y-0.5 text-xs text-gray-600 text-right">
-              <div v-if="getPackStatusConfig(pack).email">
-                <a :href="`mailto:${getPackStatusConfig(pack).email}`" class="hover:underline">
-                  {{ getPackStatusConfig(pack).email }}
+              <div v-if="status.email">
+                <a :href="`mailto:${status.email}`" class="hover:underline">
+                  {{ status.email }}
                 </a>
               </div>
-              <div v-if="getPackStatusConfig(pack).phone">
-                <a :href="`tel:${getPackStatusConfig(pack).phone}`" class="hover:underline">
-                  {{ getPackStatusConfig(pack).phone }}
+              <div v-if="status.phone">
+                <a :href="`tel:${status.phone}`" class="hover:underline">
+                  {{ status.phone }}
                 </a>
               </div>
             </div>
@@ -116,21 +101,15 @@
 </template>
 
 <script setup lang="ts">
-import type { PackPlanningDto } from 'shared';
+import type { PackPlanningDto, PlanningDayDto } from 'shared';
 
 import IconCheck from '~/components/icons/IconCheck.vue';
 import IconClock from '~/components/icons/IconClock.vue';
-import IconUser from '~/components/icons/IconUser.vue';
 import IconX from '~/components/icons/IconX.vue';
 import { isToday, isBeforeToday, formatDateToString } from '~/composables/useDateHelpers';
 
-interface PlanningDay {
-  date: string;
-  packs: PackPlanningDto[];
-}
-
 interface Props {
-  day: PlanningDay;
+  day: PlanningDayDto;
   isExpanded: boolean;
 }
 
@@ -146,9 +125,12 @@ const { getUserDisplayName } = useUserHelpers();
 const { isPackManagedByCurrentUser } = usePack();
 const { cancelReservation } = useReservation();
 
-const toggleExpanded = () => {
-  emit('toggle-expanded');
-};
+const isPastDay = computed(() => isBeforeToday(props.day.date));
+const dayAppearance = computed(() => {
+  if (isPastDay.value) return 'bg-gray-100 border border-gray-200';
+  if (isToday(props.day.date)) return 'bg-white border-2 border-gray-700';
+  return 'bg-white border border-gray-200';
+});
 
 const canCancelReservation = (pack: PackPlanningDto): boolean => {
   if (!pack.reservation) return false;
@@ -185,13 +167,11 @@ const getCreateWishLink = (pack: PackPlanningDto) => ({
   query: { date: formatDateToString(new Date(props.day.date)), packId: pack.packId },
 });
 
-const getPackStatusConfig = (pack: PackPlanningDto) => {
+function getPackStatus(pack: PackPlanningDto) {
   if (pack.reservation) {
     const user = getReservedUser(pack.reservation.userId);
     return {
-      status: 'reserved' as const,
       variant: 'danger' as const,
-      icon: IconUser,
       label: getUserDisplayName(user) ?? 'Admin',
       phone: user?.phoneNumber,
       email: user?.email,
@@ -199,17 +179,19 @@ const getPackStatusConfig = (pack: PackPlanningDto) => {
   }
   if (pack.pendingWishesCount > 0) {
     return {
-      status: 'pending' as const,
       variant: 'warning' as const,
       icon: IconClock,
       label: `${pack.pendingWishesCount} ${pack.pendingWishesCount > 1 ? 'demandes' : 'demande'}`,
     };
   }
   return {
-    status: 'available' as const,
     variant: 'success' as const,
     icon: IconCheck,
     label: 'Disponible',
   };
-};
+}
+
+const packRows = computed(() =>
+  props.day.packs.map((pack) => ({ pack, status: getPackStatus(pack) })),
+);
 </script>
