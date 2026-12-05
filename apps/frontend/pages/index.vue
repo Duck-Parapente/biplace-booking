@@ -117,7 +117,7 @@ watch(packs, (available, previous) => {
 
 const scrollContainer = ref<HTMLElement | null>(null);
 const failedRequests = reactive(new Map<string, () => Promise<void>>());
-const loadingEdges = new Map<number, number>();
+let loadingNextVersion: number | undefined;
 let navigationVersion = 0;
 let rangeVersion = 0;
 let jumping = false;
@@ -141,7 +141,7 @@ async function goToWeek(date: Date) {
 
   try {
     if (!weekSection(key)) {
-      const loaded = await fetchWeeks(shiftPlanningWeek(date, -1), shiftPlanningWeek(date, 1));
+      const loaded = await fetchWeeks(date, shiftPlanningWeek(date, 1));
       if (version !== navigationVersion) return;
       rangeVersion++;
       refreshing = false;
@@ -178,44 +178,29 @@ useSwipe(scrollContainer, {
   },
 });
 
-async function extendPlanning(direction: -1 | 1) {
-  const edge = direction < 0 ? weeks.value[0] : weeks.value.at(-1);
-  const request = String(direction);
+async function loadNextWeek() {
+  const last = weeks.value.at(-1);
   const version = rangeVersion;
   if (
-    !edge ||
+    !last ||
     jumping ||
     refreshing ||
-    loadingEdges.get(direction) === version ||
-    failedRequests.has(request)
+    loadingNextVersion === version ||
+    failedRequests.has('next')
   ) {
     return;
   }
 
-  loadingEdges.set(direction, version);
+  loadingNextVersion = version;
   try {
-    const [week] = await fetchWeeks(shiftPlanningWeek(edge.start, direction));
-    if (!week || rangeVersion !== version || refreshing) return;
-
-    if (direction > 0) {
+    const [week] = await fetchWeeks(shiftPlanningWeek(last.start, 1));
+    if (week && rangeVersion === version) {
       weeks.value.push(week);
-      return;
-    }
-
-    const container = scrollContainer.value;
-    const anchor = weekSection(edge.key);
-    const oldTop = anchor?.offsetTop ?? 0;
-    const navigation = navigationVersion;
-    weeks.value.unshift(week);
-    await nextTick();
-    // Keep the visible days in place when inserting the earlier week.
-    if (container && anchor && navigationVersion === navigation && rangeVersion === version) {
-      container.scrollTop += anchor.offsetTop - oldTop;
     }
   } catch {
-    if (rangeVersion === version) failedRequests.set(request, () => extendPlanning(direction));
+    if (rangeVersion === version) failedRequests.set('next', loadNextWeek);
   } finally {
-    if (loadingEdges.get(direction) === version) loadingEdges.delete(direction);
+    if (loadingNextVersion === version) loadingNextVersion = undefined;
   }
 }
 
@@ -232,8 +217,7 @@ function handleScroll() {
   if (visibleWeek) currentWeekStart.value = visibleWeek.start;
 
   const preloadDistance = 160;
-  if (scrollTop < preloadDistance) void extendPlanning(-1);
-  if (scrollHeight - scrollTop - clientHeight < preloadDistance) void extendPlanning(1);
+  if (scrollHeight - scrollTop - clientHeight < preloadDistance) void loadNextWeek();
 }
 
 async function refreshPlanning() {
