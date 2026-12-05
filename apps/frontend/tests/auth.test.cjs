@@ -33,7 +33,9 @@ function createHarness({
   tokenError,
   loginError,
   initialProfile = completeProfile,
-  cachedProfileCheck = null,
+  storage = new Map(),
+  now = Date.now(),
+  profileRequest,
 } = {}) {
   const state = new Map();
   let profile = initialProfile;
@@ -65,7 +67,12 @@ function createHarness({
     }),
     defineNuxtRouteMiddleware: (middleware) => middleware,
     navigateTo: (path) => path,
-    localStorage: { getItem: () => cachedProfileCheck, setItem() {}, removeItem() {} },
+    Date: { now: () => now },
+    localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key),
+    },
     useState: (key, initialize) => {
       if (!state.has(key)) state.set(key, ref(initialize()));
       return state.get(key);
@@ -81,6 +88,7 @@ function createHarness({
             profile = { ...profile, ...JSON.parse(options.body) };
           } else {
             calls.profiles++;
+            await profileRequest;
           }
           return profile;
         },
@@ -181,13 +189,43 @@ test('a missing or blank city redirects to the account even with an old completi
   for (const city of [undefined, '', '  ']) {
     const harness = createHarness({
       initialProfile: { ...completeProfile, city },
-      cachedProfileCheck: JSON.stringify({ timestamp: Date.now(), isComplete: true }),
+      storage: new Map([
+        ['profile_complete_check', JSON.stringify({ timestamp: Date.now(), isComplete: true })],
+      ]),
     });
 
     assert.equal(await harness.middleware({ path: '/' }), '/mon-compte');
     assert.equal(await harness.middleware({ path: '/mon-compte' }), undefined);
     assert.equal(harness.calls.profiles, 1);
   }
+});
+
+test('a valid completion check survives a reload ten hours later', async () => {
+  const storage = new Map();
+  const now = Date.now();
+  const firstVisit = createHarness({ storage, now });
+  assert.equal(await firstVisit.middleware({ path: '/' }), undefined);
+  assert.ok(storage.has('profile_complete_check_061226'));
+
+  const { promise, resolve } = Promise.withResolvers();
+  const laterVisit = createHarness({
+    storage,
+    now: now + 10 * 60 * 60 * 1000,
+    profileRequest: promise,
+  });
+  let completed = false;
+  const navigation = laterVisit.middleware({ path: '/' }).then((result) => {
+    completed = true;
+    return result;
+  });
+
+  await settle();
+  const usedCache = completed;
+  resolve();
+
+  assert.equal(await navigation, undefined);
+  assert.equal(usedCache, true);
+  assert.equal(laterVisit.calls.profiles, 1);
 });
 
 test('the account requires a city and saving it restores access to protected pages', async () => {
