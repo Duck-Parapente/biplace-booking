@@ -1,54 +1,59 @@
-import { PlanningDayDto, PackPlanningDto } from 'shared';
+import type { PlanningDayDto } from 'shared';
+
+import { getWeekDays } from './useDateHelpers';
+
+export interface PlanningWeek {
+  key: string;
+  start: Date;
+  days: PlanningDayDto[];
+}
+
+export function planningDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function shiftPlanningWeek(date: Date, weeks: number): Date {
+  const start = new Date(date);
+  start.setDate(start.getDate() + weeks * 7);
+  return start;
+}
 
 export const usePlanning = () => {
   const { callApi } = useApi();
 
-  const packs = useState<PackPlanningDto[]>('planningPacks', () => []);
-  const planningDays = useState<PlanningDayDto[]>('planningDays', () => []);
+  async function fetchWeeks(first: Date, last = first): Promise<PlanningWeek[]> {
+    const startDate = planningDateKey(first);
+    const endDate = planningDateKey(getWeekDays(last).sunday);
+    const days = await callApi<PlanningDayDto[]>(
+      `/planning?startDate=${startDate}&endDate=${endDate}`,
+    );
+    const daysByDate = new Map(
+      days.map((day) => [
+        day.date.slice(0, 10),
+        {
+          ...day,
+          packs: [...day.packs].sort((a, b) => a.packLabel.localeCompare(b.packLabel)),
+        },
+      ]),
+    );
 
-  function formatDateToString(date: Date): string {
-    // Use local date components to avoid timezone issues
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
-  async function fetchPlanning(startDate: Date, endDate: Date) {
-    const startDateStr = formatDateToString(startDate);
-    const endDateStr = formatDateToString(endDate);
-
-    try {
-      const data = await callApi<PlanningDayDto[]>(
-        `/planning?startDate=${startDateStr}&endDate=${endDateStr}`,
-      );
-
-      // Extract unique packs from the fetched data
-      const packsMap = new Map<string, PackPlanningDto>();
-      data.forEach((day) => {
-        day.packs.forEach((pack) => {
-          if (!packsMap.has(pack.packId)) {
-            packsMap.set(pack.packId, pack);
-          }
-        });
-      });
-      packs.value = Array.from(packsMap.values()).sort((a, b) =>
-        a.packLabel.localeCompare(b.packLabel),
-      );
-
-      // Sort packs within each day
-      planningDays.value = data.map((day) => ({
-        ...day,
-        packs: [...day.packs].sort((a, b) => a.packLabel.localeCompare(b.packLabel)),
-      }));
-    } catch (error) {
-      console.error('Failed to fetch planning:', error);
+    const weeks: PlanningWeek[] = [];
+    for (let start = first; start <= last; start = shiftPlanningWeek(start, 1)) {
+      const week: PlanningWeek = { key: planningDateKey(start), start, days: [] };
+      for (let offset = 0; offset < 7; offset++) {
+        const date = new Date(start);
+        date.setDate(start.getDate() + offset);
+        const day = daysByDate.get(planningDateKey(date));
+        if (day) week.days.push(day);
+      }
+      weeks.push(week);
     }
+
+    return weeks;
   }
 
-  return {
-    packs,
-    planningDays,
-    fetchPlanning,
-  };
+  return { fetchWeeks };
 };
