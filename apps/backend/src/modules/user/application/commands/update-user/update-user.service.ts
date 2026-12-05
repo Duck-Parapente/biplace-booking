@@ -26,8 +26,6 @@ export class UpdateUserService {
 
     user.update(command.profile);
 
-    await this.userRepository.update(user);
-
-    return user;
+    return this.userRepository.update(user, command.profile);
   }
 }

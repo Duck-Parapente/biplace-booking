@@ -20,6 +20,7 @@ export const userFormSchema = z.object({
     .max(200, "L'adresse ne doit pas dépasser 200 caractères")
     .trim()
     .nonempty("L'adresse est requise"),
+  city: z.string().trim().nonempty('La ville est requise'),
   phoneNumber: z
     .string()
     .nonempty('Le numéro de téléphone est requis')
@@ -37,5 +38,6 @@ export interface ValidationErrors {
   firstName: string;
   lastName: string;
   address: string;
+  city: string;
   phoneNumber: string;
 }

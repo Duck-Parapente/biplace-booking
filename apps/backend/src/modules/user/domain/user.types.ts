@@ -13,6 +13,7 @@ export interface UserProfile {
   lastName?: string;
   phoneNumber?: string;
   address?: string;
+  city?: string;
   isActive?: boolean;
   activeUntil?: DateValueObject | null;
 }

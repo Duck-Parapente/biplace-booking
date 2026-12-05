@@ -9,6 +9,7 @@ export function mapUserToDto(user: UserEntity): UserDto {
     firstName: user.firstName ?? '',
     lastName: user.lastName ?? '',
     address: user.address ?? '',
+    city: user.city ?? '',
     phoneNumber: user.phoneNumber ?? '',
     currentScore: user.currentScore.value,
     createdAt: user.createdAt.value.toISOString(),
