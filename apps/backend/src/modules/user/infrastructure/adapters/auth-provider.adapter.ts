@@ -25,6 +25,15 @@ export class AuthProviderAdapter implements AuthProviderPort {
     });
   }
 
+  async hasRole(externalAuthId: string, roleId: string): Promise<boolean> {
+    const options = { abortSignal: AbortSignal.timeout(10_000), maxRetries: 0 };
+    const roles = await this.managementClient.users.roles.list(externalAuthId, {}, options);
+    for await (const role of roles) {
+      if (role.id === roleId) return true;
+    }
+    return false;
+  }
+
   async setRoleMembership(
     externalAuthId: string,
     roleId: string,
@@ -32,18 +41,10 @@ export class AuthProviderAdapter implements AuthProviderPort {
   ): Promise<void> {
     const roles = this.managementClient.users.roles;
     const options = { abortSignal: AbortSignal.timeout(10_000), maxRetries: 0 };
-    const currentRoles = await roles.list(externalAuthId, {}, options);
-    for await (const role of currentRoles) {
-      if (role.id === roleId) {
-        if (!assigned) {
-          await roles.delete(externalAuthId, { roles: [roleId] }, options);
-        }
-        return;
-      }
-    }
-
     if (assigned) {
       await roles.assign(externalAuthId, { roles: [roleId] }, options);
+    } else {
+      await roles.delete(externalAuthId, { roles: [roleId] }, options);
     }
   }
 
