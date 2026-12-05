@@ -43,6 +43,9 @@ model User {
     packNotes         PackNote[]
     heldEquipments    Equipment[]       @relation("EquipmentHolder")
     equipmentNotes    EquipmentNote[]
+
+    /// Set on pack creation or transfer and cleared after Auth0 confirms membership.
+    packManagerRoleSyncPending Boolean @default(false)
 }
 
 model Equipment {
