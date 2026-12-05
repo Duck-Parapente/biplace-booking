@@ -51,8 +51,10 @@ L'option nécessite un client `scp` qui accepte `-X nrequests` ; voir la
 
 En production, le backend utilise le rôle `rol_eIkxiAbUeANNczhn`. Il vérifie les rôles
 du responsable à la création d’un pack et ceux des deux utilisateurs lors d’un transfert.
-Un pack archivé compte parmi les packs du responsable. En cas d’indisponibilité d’Auth0,
-le backend conserve les vérifications en attente et les reprend chaque minute.
+Un pack archivé compte parmi les packs du responsable. Le backend enregistre le pack
+après confirmation des rôles par Auth0. En cas d’échec, la requête renvoie une erreur.
+Le backend tente de restaurer les rôles déjà modifiés pendant la requête et journalise
+tout échec de restauration.
 
 Le client Management API utilise `read:users` et `update:users`. La production est
 le seul environnement activé par défaut car le tenant Auth0 est partagé avec staging.

@@ -25,44 +25,20 @@ describe('pack manager role membership in Auth0', () => {
     );
   });
 
-  it.each([
-    { assigned: true, present: false, write: 'assign' },
-    { assigned: false, present: true, write: 'delete' },
-    { assigned: true, present: true, write: undefined },
-    { assigned: false, present: false, write: undefined },
-  ] as const)(
-    'sets membership to $assigned when present=$present',
-    async ({ assigned, present, write }) => {
-      roles.list.mockResolvedValue(
-        (async function* () {
-          yield { id: 'rol_admin' };
-          if (present) yield { id: roleId };
-        })(),
-      );
-
-      await adapter.setRoleMembership(externalAuthId, roleId, assigned);
-
-      expect(roles.list).toHaveBeenCalledWith(externalAuthId, {}, expect.anything());
-      for (const method of ['assign', 'delete'] as const) {
-        if (method === write) {
-          expect(roles[method]).toHaveBeenCalledWith(
-            externalAuthId,
-            { roles: [roleId] },
-            expect.anything(),
-          );
-        } else {
-          expect(roles[method]).not.toHaveBeenCalled();
-        }
-      }
-    },
-  );
-
-  it('propagates Auth0 errors so the change stays pending', async () => {
-    roles.list.mockRejectedValue(new Error('Auth0 unavailable'));
-    await expect(adapter.setRoleMembership(externalAuthId, roleId, true)).rejects.toThrow(
-      'Auth0 unavailable',
+  it.each([true, false])('reads membership across role pages (present=%s)', async (present) => {
+    roles.list.mockResolvedValue(
+      (async function* () {
+        yield { id: 'rol_admin' };
+        if (present) yield { id: roleId };
+      })(),
     );
-    expect(roles.assign).not.toHaveBeenCalled();
-    expect(roles.delete).not.toHaveBeenCalled();
+    await expect(adapter.hasRole(externalAuthId, roleId)).resolves.toBe(present);
+    expect(roles.list).toHaveBeenCalledWith(externalAuthId, {}, expect.anything());
+  });
+
+  it.each([true, false])('updates only the requested role (assigned=%s)', async (assigned) => {
+    await adapter.setRoleMembership(externalAuthId, roleId, assigned);
+    const write = assigned ? roles.assign : roles.delete;
+    expect(write).toHaveBeenCalledWith(externalAuthId, { roles: [roleId] }, expect.anything());
   });
 });
