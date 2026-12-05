@@ -228,6 +228,19 @@ test('a valid completion check survives a reload ten hours later', async () => {
   assert.equal(laterVisit.calls.profiles, 1);
 });
 
+test('profile completion and the list of missing fields use the same required fields', () => {
+  const { getMissingProfileFields, isProfileComplete } = createHarness().useUser();
+  const incompleteProfile = { ...completeProfile, firstName: '  ', address: '', city: undefined };
+
+  assert.equal(isProfileComplete(incompleteProfile), false);
+  assert.deepEqual(
+    Array.from(getMissingProfileFields(incompleteProfile), ({ label }) => label),
+    ['Prénom', 'Adresse', 'Ville'],
+  );
+  assert.equal(isProfileComplete(completeProfile), true);
+  assert.equal(getMissingProfileFields(completeProfile).length, 0);
+});
+
 test('the account requires a city and saving it restores access to protected pages', async () => {
   const harness = createHarness({ initialProfile: { ...completeProfile, city: '' } });
   assert.equal(await harness.middleware({ path: '/' }), '/mon-compte');

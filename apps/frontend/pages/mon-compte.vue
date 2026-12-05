@@ -1,29 +1,30 @@
 <template>
   <main class="h-full flex flex-col bg-gray-50 overflow-hidden">
     <div class="flex-1 p-3 max-w-xl mx-auto w-full flex flex-col min-h-0">
-      <div
-        v-if="userData && !isProfileComplete(userData)"
-        class="mb-6 p-3 bg-white border-l-4 border-blue-400 text-sm text-blue-800 shadow-sm"
+      <dialog
+        ref="profileDialog"
+        aria-labelledby="profile-dialog-title"
+        aria-describedby="profile-dialog-description"
+        closedby="none"
+        class="m-auto w-11/12 max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg bg-white p-5 text-gray-900 shadow-xl backdrop:bg-black/50"
+        @cancel.prevent
       >
-        <div v-if="isCityMissing" role="alert">
-          <p class="font-medium mb-1">Il manque ta ville</p>
-          <p id="city-help" class="text-xs">
-            Indique le numéro, la rue et le code postal dans <strong>Adresse</strong> (ex. 26 Av.
-            Félix Viallet, 38000). Saisis ta commune dans <strong>Ville</strong> (ex. Grenoble),
-            puis clique sur <strong>Mettre à jour</strong>.
-          </p>
-        </div>
-        <template v-else>
-          <p class="font-medium mb-1">ℹ️ Pourquoi ces informations ?</p>
-          <p class="text-xs">
-            Renseigne les informations manquantes pour faciliter les échanges entre parapentistes.
-          </p>
-        </template>
-        <p class="text-xs mt-2">
-          Pour plus d'informations sur le fonctionnement de l'app, consulte la
-          <NuxtLink to="/faq" class="underline"> FAQ </NuxtLink>
+        <h2 id="profile-dialog-title" class="text-lg font-semibold">Complète ton profil</h2>
+        <p id="profile-dialog-description" class="mt-2 text-sm text-gray-700">
+          Renseigne les champs suivants, puis clique sur <strong>Mettre à jour</strong>.
         </p>
-      </div>
+        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+          <li v-for="field in missingProfileFields" :key="field.key">{{ field.label }}</li>
+        </ul>
+        <button
+          type="button"
+          class="mt-4 rounded bg-secondary-600 px-4 py-2 text-sm text-white hover:bg-secondary-700"
+          autofocus
+          @click="acknowledgeMissingFields"
+        >
+          J’ai compris
+        </button>
+      </dialog>
 
       <div
         v-if="userData"
@@ -137,6 +138,11 @@
             </p>
           </div>
 
+          <p v-if="isCityMissing" id="city-help" class="text-xs text-gray-600">
+            Indique le numéro, la rue et le code postal dans <strong>Adresse</strong> (ex. 26 Av.
+            Félix Viallet, 38000). Saisis ta commune dans <strong>Ville</strong> (ex. Grenoble).
+          </p>
+
           <div>
             <label for="address" class="block text-sm font-medium text-secondary-600 mb-1">
               Adresse <span class="text-red-500">*</span>
@@ -235,12 +241,20 @@ const {
   getUser,
   updateUser: updateUserData,
   validateUserForm,
-  isProfileComplete,
+  getMissingProfileFields,
 } = useUser();
 
 const { getDisplay: userStatus } = useUserStatus();
 
-const isCityMissing = computed(() => userData.value && !userData.value.city?.trim());
+const profileDialog = ref<HTMLDialogElement | null>(null);
+const missingProfileFields = computed(() => getMissingProfileFields(userData.value));
+const isCityMissing = computed(() => missingProfileFields.value.some(({ key }) => key === 'city'));
+
+const acknowledgeMissingFields = () => {
+  profileDialog.value?.close();
+  const firstMissingField = missingProfileFields.value[0];
+  if (firstMissingField) document.getElementById(firstMissingField.key)?.focus();
+};
 
 const showAdhesionBanner = computed(() => {
   if (!userData.value?.isActive) return true;
@@ -280,6 +294,11 @@ onMounted(async () => {
         city: userData.value.city || '',
         phoneNumber: userData.value.phoneNumber || '',
       };
+
+      if (missingProfileFields.value.length > 0) {
+        await nextTick();
+        profileDialog.value?.showModal();
+      }
     }
   } catch (e) {
     console.error('Error loading user:', e);
