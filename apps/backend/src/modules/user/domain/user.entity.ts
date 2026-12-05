@@ -55,6 +55,10 @@ export class UserEntity extends AggregateRoot<UserProps> {
     return this.props.address;
   }
 
+  get city() {
+    return this.props.city;
+  }
+
   get currentScore() {
     return this.props.currentScore;
   }
@@ -76,10 +80,6 @@ export class UserEntity extends AggregateRoot<UserProps> {
         changes: props,
       }),
     );
-  }
-
-  setCurrentScore(newScore: Integer): void {
-    this.props.currentScore = newScore;
   }
 
   validate(): void {

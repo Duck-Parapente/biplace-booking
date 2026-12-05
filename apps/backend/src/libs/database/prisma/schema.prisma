@@ -32,6 +32,7 @@ model User {
     lastName          String?
     phoneNumber       String?
     address           String?
+    city              String?
     currentScore      Int
     isActive          Boolean
     activeUntil       DateTime?         @db.Timestamptz(3)
