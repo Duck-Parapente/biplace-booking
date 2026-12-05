@@ -76,7 +76,7 @@ export class PackRepository implements PackRepositoryPort {
     return toEntity(pack);
   }
 
-  async update(pack: PackEntity): Promise<void> {
+  async update(pack: PackEntity, previousOwnerId: UUID): Promise<void> {
     await prisma.pack.update({
       where: { id: pack.id.uuid },
       data: {
@@ -85,7 +85,7 @@ export class PackRepository implements PackRepositoryPort {
         archivedAt: pack.archivedAt?.value ?? null,
         flightsHours: pack.flightsHours,
         flightsCount: pack.flightsCount,
-        ownerId: pack.ownerId.uuid,
+        ownerId: previousOwnerId.equals(pack.ownerId) ? undefined : pack.ownerId.uuid,
         description: pack.description,
         details: pack.details,
         lastControlDate: pack.lastControlDate?.value ?? null,
