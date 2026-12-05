@@ -23,5 +23,5 @@
 </template>
 
 <script setup lang="ts">
-import { participationLink } from '~/config/links.config';
+import { participationLink } from 'shared';
 </script>

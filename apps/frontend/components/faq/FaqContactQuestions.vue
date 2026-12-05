@@ -19,7 +19,7 @@
 </template>
 
 <script setup lang="ts">
-import { biplaceReservationsChannel } from '~/config/links.config';
+import { biplaceReservationsChannel } from 'shared';
 
 const config = useRuntimeConfig();
 </script>

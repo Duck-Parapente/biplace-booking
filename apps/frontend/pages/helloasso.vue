@@ -56,13 +56,13 @@
 </template>
 
 <script setup lang="ts">
+import { participationLink } from 'shared';
 import { ref, computed } from 'vue';
 
 definePageMeta({
   middleware: 'auth',
   pageTitle: 'HelloAsso',
 });
-import { participationLink } from '~/config/links.config';
 
 const linkInput = ref<HTMLInputElement | null>(null);
 const copied = ref(false);
