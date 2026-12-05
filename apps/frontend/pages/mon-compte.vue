@@ -188,7 +188,8 @@
 </template>
 
 <script setup lang="ts">
-import { adhesionLink } from '~/config/links.config';
+import { adhesionLink } from 'shared';
+
 import type { UserFormData, ValidationErrors } from '~/types/user';
 
 definePageMeta({
