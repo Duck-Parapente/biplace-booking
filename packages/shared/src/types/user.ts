@@ -22,6 +22,9 @@ export class UserProfileDto {
   address?: string;
   @IsOptional()
   @IsString()
+  city?: string;
+  @IsOptional()
+  @IsString()
   phoneNumber?: string;
 }
 

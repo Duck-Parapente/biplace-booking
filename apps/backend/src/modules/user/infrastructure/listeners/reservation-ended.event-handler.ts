@@ -56,8 +56,7 @@ export class ReservationEndedEventHandler
       const currentScore = await this.userRepository.getTwelveMonthUserScore(userId);
 
       this.logger.log(`Update score for user ${userId.uuid} to ${currentScore.value}`);
-      user.setCurrentScore(currentScore);
-      await this.userRepository.update(user);
+      await this.userRepository.update(user, { currentScore });
 
       this.logger.log(`Successfully updated score for user ${userId.uuid}`);
     } catch (error) {

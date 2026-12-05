@@ -5,14 +5,23 @@ import { Integer } from '@libs/ddd/integer.value-object';
 import { UUID, UuidProps } from '@libs/ddd/uuid.value-object';
 import { EVENT_EMITTER } from '@libs/events/domain/event-emitter.di-tokens';
 import { EventEmitterPort } from '@libs/events/domain/event-emitter.port';
-import { UserRepositoryPort } from '@modules/user/domain/ports/user.repository.port';
+import { UserChanges, UserRepositoryPort } from '@modules/user/domain/ports/user.repository.port';
 import { UserEntity } from '@modules/user/domain/user.entity';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { User } from '@prisma/client';
 
 const toEntity = (user: User): UserEntity => {
-  const { id, email, externalAuthId, firstName, lastName, phoneNumber, address, currentScore } =
-    user;
+  const {
+    id,
+    email,
+    externalAuthId,
+    firstName,
+    lastName,
+    phoneNumber,
+    address,
+    city,
+    currentScore,
+  } = user;
   return new UserEntity({
     id: new UUID({ uuid: id }),
     createdAt: DateValueObject.fromDate(user.createdAt),
@@ -23,6 +32,7 @@ const toEntity = (user: User): UserEntity => {
       lastName: lastName ?? undefined,
       phoneNumber: phoneNumber ?? undefined,
       address: address ?? undefined,
+      city: city ?? undefined,
       currentScore: new Integer({ value: currentScore }),
       isActive: user.isActive,
       activeUntil: user.activeUntil ? DateValueObject.fromDate(user.activeUntil) : null,
@@ -55,22 +65,24 @@ export class UserRepository implements UserRepositoryPort {
     this.logger.log(`User created: ${user.id.uuid}`);
   }
 
-  async update(user: UserEntity): Promise<void> {
-    await prisma.user.update({
+  async update(user: UserEntity, changes: UserChanges): Promise<UserEntity> {
+    const updatedUser = await prisma.user.update({
       where: { id: user.id.uuid },
       data: {
-        firstName: user.firstName,
-        lastName: user.lastName,
-        address: user.address,
-        phoneNumber: user.phoneNumber,
-        currentScore: user.currentScore.value,
-        isActive: user.isActive,
-        activeUntil: user.activeUntil ? user.activeUntil.value : null,
+        firstName: changes.firstName,
+        lastName: changes.lastName,
+        address: changes.address,
+        city: changes.city,
+        phoneNumber: changes.phoneNumber,
+        currentScore: changes.currentScore?.value,
+        isActive: changes.isActive,
+        activeUntil: changes.activeUntil === null ? null : changes.activeUntil?.value,
       },
     });
 
     await user.publishEvents(this.eventEmitter);
     this.logger.log(`User updated: ${user.id.uuid}`);
+    return toEntity(updatedUser);
   }
 
   async findById(userId: UuidProps): Promise<UserEntity | null> {
