@@ -12,7 +12,7 @@
       @toggle-pack="togglePack"
     />
 
-    <div class="flex-1 p-2 max-w-[800px] mx-auto w-full flex flex-col min-h-0 mb-16">
+    <div class="relative flex-1 p-2 max-w-[800px] mx-auto w-full flex flex-col min-h-0 mb-16">
       <p v-if="failedRequests.size" class="px-3 py-2 text-sm text-red-700" role="status">
         Impossible de charger le planning.
         <button class="underline" @click="retryPlanning">Réessayer</button>
@@ -21,9 +21,24 @@
         Chargement du planning…
       </p>
       <div
+        v-if="loadingPreviousVersion !== undefined"
+        class="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white p-2 text-secondary-600 shadow"
+        role="status"
+      >
+        <span
+          aria-hidden="true"
+          class="block h-4 w-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"
+        />
+        <span class="sr-only">Chargement des jours précédents…</span>
+      </div>
+      <div
         ref="scrollContainer"
-        class="flex-1 overflow-y-auto relative [overflow-anchor:none]"
+        class="flex-1 overflow-y-auto overscroll-y-contain relative [overflow-anchor:none]"
+        aria-label="Jours du planning"
+        tabindex="0"
+        @keydown.self="handleHistoryKey"
         @scroll.passive="handleScroll"
+        @wheel.passive="handleWheel"
       >
         <section
           v-for="week in weeks"
@@ -70,7 +85,12 @@ import type { PackPlanningDto } from 'shared';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 
 import IconPlus from '~/components/icons/IconPlus.vue';
-import { formatDateToString, formatWeekRange, getMonday } from '~/composables/useDateHelpers';
+import {
+  formatDateToString,
+  formatWeekRange,
+  getMonday,
+  getWeekDays,
+} from '~/composables/useDateHelpers';
 import { planningDateKey, shiftPlanningWeek, type PlanningWeek } from '~/composables/usePlanning';
 
 definePageMeta({
@@ -108,6 +128,7 @@ watch(packs, (available, previous) => {
 
 const scrollContainer = ref<HTMLElement | null>(null);
 const failedRequests = reactive(new Map<string, () => Promise<void>>());
+const loadingPreviousVersion = ref<number>();
 let firstLoadedDate: Date | undefined;
 let loadingNextVersion: number | undefined;
 let navigationVersion = 0;
@@ -134,9 +155,11 @@ async function goToDate(date: Date, resetRange = false) {
 
   try {
     if (resetRange || !dayCard(key)) {
-      const loaded = await fetchWeeks(date, shiftPlanningWeek(weekStart, 1));
+      const lastDay = getWeekDays(shiftPlanningWeek(weekStart, 1)).sunday;
+      const loaded = await fetchWeeks(date, lastDay);
       if (version !== navigationVersion) return;
       rangeVersion++;
+      loadingPreviousVersion.value = undefined;
       refreshing = false;
       failedRequests.clear();
       firstLoadedDate = date;
@@ -178,8 +201,81 @@ useSwipe(scrollContainer, {
   onSwipeEnd(_, direction) {
     if (direction === 'left') nextWeek();
     if (direction === 'right') previousWeek();
+    if (direction === 'down' && isAtTop()) void loadPreviousWeek();
   },
 });
+
+function isAtTop() {
+  return scrollContainer.value && scrollContainer.value.scrollTop <= 1;
+}
+
+function handleWheel(event: WheelEvent) {
+  if (!event.ctrlKey && -event.deltaY > Math.abs(event.deltaX) && isAtTop()) {
+    void loadPreviousWeek();
+  }
+}
+
+function handleHistoryKey(event: KeyboardEvent) {
+  if (['ArrowUp', 'PageUp', 'Home'].includes(event.key) && isAtTop()) {
+    event.preventDefault();
+    void loadPreviousWeek();
+  }
+}
+
+async function loadPreviousWeek() {
+  const first = firstLoadedDate;
+  const container = scrollContainer.value;
+  const version = rangeVersion;
+  if (
+    !first ||
+    !container ||
+    jumping ||
+    refreshing ||
+    loadingPreviousVersion.value === version ||
+    failedRequests.has('previous')
+  ) {
+    return;
+  }
+
+  const start = shiftPlanningWeek(getMonday(first), -1);
+  const lastDay = new Date(first);
+  lastDay.setDate(first.getDate() - 1);
+  const firstKey = planningDateKey(first);
+  const navigation = navigationVersion;
+  loadingPreviousVersion.value = version;
+  try {
+    const earlierWeeks = await fetchWeeks(start, lastDay);
+    if (rangeVersion !== version) return;
+
+    const oldTop = dayCard(firstKey)?.offsetTop ?? 0;
+    const revealHistory = isAtTop() && navigationVersion === navigation;
+    const firstWeek = weeks.value[0];
+    const lastEarlierWeek = earlierWeeks.at(-1);
+    // At opening, the first loaded week can start part-way through the week.
+    if (firstWeek && lastEarlierWeek?.key === firstWeek.key) {
+      lastEarlierWeek.days.push(...firstWeek.days);
+      weeks.value.splice(0, 1, ...earlierWeeks);
+    } else {
+      weeks.value.unshift(...earlierWeeks);
+    }
+    firstLoadedDate = start;
+
+    await nextTick();
+    if (rangeVersion === version && navigationVersion === navigation) {
+      const anchor = dayCard(firstKey);
+      if (anchor) {
+        container.scrollTop += anchor.offsetTop - oldTop;
+        if (revealHistory) {
+          container.scrollTop = dayCard(planningDateKey(lastDay))?.offsetTop ?? container.scrollTop;
+        }
+      }
+    }
+  } catch {
+    if (rangeVersion === version) failedRequests.set('previous', loadPreviousWeek);
+  } finally {
+    if (loadingPreviousVersion.value === version) loadingPreviousVersion.value = undefined;
+  }
+}
 
 async function loadNextWeek() {
   const last = weeks.value.at(-1);
@@ -228,9 +324,10 @@ async function refreshPlanning() {
   if (!firstLoadedDate || !last) return;
 
   const version = ++rangeVersion;
+  loadingPreviousVersion.value = undefined;
   refreshing = true;
   try {
-    const loaded = await fetchWeeks(firstLoadedDate, last.start);
+    const loaded = await fetchWeeks(firstLoadedDate, getWeekDays(last.start).sunday);
     if (rangeVersion === version) {
       weeks.value = loaded;
       failedRequests.delete('refresh');
