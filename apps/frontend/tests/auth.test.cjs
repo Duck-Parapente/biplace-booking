@@ -17,9 +17,26 @@ before(async () => {
   vueuse = await import('@vueuse/core');
 });
 
-// Run the actual Nuxt composable and middleware with Vue reactivity, replacing
-// only Nuxt's auto-imported globals and the external Auth0/network boundaries.
-function createHarness({ loading = false, authenticated = true, tokenError, loginError } = {}) {
+const completeProfile = {
+  firstName: 'Camille',
+  lastName: 'Martin',
+  address: '12 rue des Lilas',
+  city: 'Annecy',
+  phoneNumber: '0612345678',
+};
+
+// Run the composables and middleware with Vue reactivity, replacing Nuxt's
+// auto-imported globals and the external Auth0/network boundaries.
+function createHarness({
+  loading = false,
+  authenticated = true,
+  tokenError,
+  loginError,
+  initialProfile = completeProfile,
+  cachedProfileCheck = null,
+} = {}) {
+  const state = new Map();
+  let profile = initialProfile;
   const calls = { tokens: 0, redirects: 0, profiles: 0, requests: 0 };
   const auth0 = {
     isLoading: ref(loading),
@@ -48,18 +65,25 @@ function createHarness({ loading = false, authenticated = true, tokenError, logi
     }),
     defineNuxtRouteMiddleware: (middleware) => middleware,
     navigateTo: (path) => path,
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    useUser: () => {
-      // Like useUser -> useApi -> useAuth in the app, this requires Vue's
-      // injection context and must be created before the middleware awaits.
+    localStorage: { getItem: () => cachedProfileCheck, setItem() {}, removeItem() {} },
+    useState: (key, initialize) => {
+      if (!state.has(key)) state.set(key, ref(initialize()));
+      return state.get(key);
+    },
+    useApi: () => {
+      // The app's useUser -> useApi -> useAuth requires Vue's injection context
+      // before the route middleware awaits.
       globals.useAuth();
       return {
-        getUser: async () => {
-          calls.profiles++;
-          return {};
+        callApi: async (path, options) => {
+          assert.equal(path, '/user/me');
+          if (options?.method === 'PATCH') {
+            profile = { ...profile, ...JSON.parse(options.body) };
+          } else {
+            calls.profiles++;
+          }
+          return profile;
         },
-        userData: ref({}),
-        isProfileComplete: () => true,
       };
     },
     fetch: async (_url, options) => {
@@ -79,6 +103,7 @@ function createHarness({ loading = false, authenticated = true, tokenError, logi
       exports,
       require: (name) => {
         if (name === '@vueuse/core') return vueuse;
+        if (name === '~/types/user') return loadSource('types/user.ts');
         if (name === 'shared') return { DUCK_ROLES_CLAIM: 'roles', UserRoles: {} };
         return requireFrontend(name);
       },
@@ -87,6 +112,7 @@ function createHarness({ loading = false, authenticated = true, tokenError, logi
   }
 
   globals.useAuth = loadSource('composables/useAuth.ts').useAuth;
+  globals.useUser = loadSource('composables/useUser.ts').useUser;
   const { callApi } = app.runWithContext(() => loadSource('composables/useApi.ts').useApi());
   const middleware = loadSource('middleware/auth.ts').default;
 
@@ -95,6 +121,7 @@ function createHarness({ loading = false, authenticated = true, tokenError, logi
     calls,
     callApi,
     useAuth: () => app.runWithContext(globals.useAuth),
+    useUser: () => app.runWithContext(globals.useUser),
     middleware: (to) => app.runWithContext(() => middleware(to)),
     finishCallback: async (authenticated = true) => {
       auth0.isAuthenticated.value = authenticated;
@@ -148,6 +175,35 @@ test('a completed unauthenticated session goes to the login page without fetchin
   await harness.finishCallback(false);
   assert.equal(await navigation, '/login');
   assert.equal(harness.calls.profiles, 0);
+});
+
+test('a missing or blank city redirects to the account even with an old completion cache', async () => {
+  for (const city of [undefined, '', '  ']) {
+    const harness = createHarness({
+      initialProfile: { ...completeProfile, city },
+      cachedProfileCheck: JSON.stringify({ timestamp: Date.now(), isComplete: true }),
+    });
+
+    assert.equal(await harness.middleware({ path: '/' }), '/mon-compte');
+    assert.equal(await harness.middleware({ path: '/mon-compte' }), undefined);
+    assert.equal(harness.calls.profiles, 1);
+  }
+});
+
+test('the account requires a city and saving it restores access to protected pages', async () => {
+  const harness = createHarness({ initialProfile: { ...completeProfile, city: '' } });
+  assert.equal(await harness.middleware({ path: '/' }), '/mon-compte');
+
+  const { isProfileComplete, updateUser, userData, validateUserForm } = harness.useUser();
+  const invalid = validateUserForm({ ...completeProfile, city: '  ' });
+  assert.equal(invalid.isValid, false);
+  assert.equal(invalid.errors.city, 'La ville est requise');
+  assert.equal(validateUserForm(completeProfile).isValid, true);
+
+  await updateUser(completeProfile);
+  assert.equal(userData.value.city, 'Annecy');
+  assert.equal(isProfileComplete(userData.value), true);
+  assert.equal(await harness.middleware({ path: '/' }), undefined);
 });
 
 test('concurrent expired-session requests and a login click share a single redirect', async () => {

@@ -64,8 +64,8 @@
                       {{ user.email }}
                     </template>
                   </h3>
-                  <p v-if="user.address" class="text-sm text-gray-500 mt-0.5 truncate">
-                    📍 {{ user.address }}
+                  <p v-if="user.address || user.city" class="text-sm text-gray-500 mt-0.5 truncate">
+                    📍 {{ [user.address, user.city].filter(Boolean).join(', ') }}
                   </p>
 
                   <!-- Admin badges below address -->

@@ -83,31 +83,27 @@ export const useUser = () => {
    * Check if the user's profile is complete
    */
   const isProfileComplete = (user: UserDto | null | undefined): boolean => {
-    if (!user) return false;
-    return !!(
-      user.firstName &&
-      user.lastName &&
-      user.address &&
-      user.phoneNumber &&
-      user.firstName.trim() !== '' &&
-      user.lastName.trim() !== '' &&
-      user.address.trim() !== '' &&
-      user.phoneNumber.trim() !== ''
+    return Boolean(
+      user?.firstName?.trim() &&
+        user.lastName?.trim() &&
+        user.address?.trim() &&
+        user.city?.trim() &&
+        user.phoneNumber?.trim(),
     );
   };
 
   /**
    * Update the current user's data
    */
-  const updateUser = async (userData: UserFormData): Promise<void> => {
+  const updateUser = async (formData: UserFormData): Promise<void> => {
     try {
       updating.value = true;
       updateError.value = null;
       updateSuccess.value = false;
 
-      await callApi('/user/me', {
+      userData.value = await callApi<UserDto>('/user/me', {
         method: 'PATCH',
-        body: JSON.stringify(userData),
+        body: JSON.stringify(formData),
       });
 
       updateSuccess.value = true;
@@ -166,6 +162,7 @@ export const useUser = () => {
       firstName: '',
       lastName: '',
       address: '',
+      city: '',
       phoneNumber: '',
     };
 
