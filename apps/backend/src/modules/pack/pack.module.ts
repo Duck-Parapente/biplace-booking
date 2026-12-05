@@ -1,5 +1,6 @@
 import { EventEmitter } from '@libs/database/helpers/event-emitter';
 import { EVENT_EMITTER } from '@libs/events/domain/event-emitter.di-tokens';
+import { UserModule } from '@modules/user/user.module';
 import { Module } from '@nestjs/common';
 
 import { CreatePackService } from './application/commands/create-pack/create-pack.service';
@@ -15,12 +16,13 @@ import { GetPacksHttpController } from './infrastructure/http/controllers/get-pa
 import { UpdatePackNoteHttpController } from './infrastructure/http/controllers/update-pack-note.http.controller';
 import { UpdatePackHttpController } from './infrastructure/http/controllers/update-pack.http.controller';
 import { PackReservationClosedEventHandler } from './infrastructure/listeners/reservation-closed.event-handler';
+import { PackManagerRoleSync } from './infrastructure/persistence/pack-manager-role-sync';
 import { PackNoteRepository } from './infrastructure/persistence/pack-note.repository';
 import { PackRepository } from './infrastructure/persistence/pack.repository';
 import { PACK_NOTE_REPOSITORY, PACK_REPOSITORY } from './pack.di-tokens';
 
 @Module({
-  imports: [],
+  imports: [UserModule],
   controllers: [
     CreatePackHttpController,
     GetPacksHttpController,
@@ -37,6 +39,7 @@ import { PACK_NOTE_REPOSITORY, PACK_REPOSITORY } from './pack.di-tokens';
     UpdatePackNoteService,
     GetPackNotesService,
     PackReservationClosedEventHandler,
+    PackManagerRoleSync,
     { provide: PACK_REPOSITORY, useClass: PackRepository },
     { provide: PACK_NOTE_REPOSITORY, useClass: PackNoteRepository },
     { provide: EVENT_EMITTER, useClass: EventEmitter },

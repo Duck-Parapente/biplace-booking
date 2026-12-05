@@ -24,8 +24,9 @@ export class UpdatePackService implements ICommandHandler<UpdatePackCommand, voi
       });
     }
 
+    const previousOwnerId = pack.ownerId;
     pack.update(updates, metadata);
 
-    await this.packRepository.update(pack);
+    await this.packRepository.update(pack, previousOwnerId);
   }
 }
