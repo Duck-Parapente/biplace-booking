@@ -30,5 +30,5 @@
 </template>
 
 <script setup lang="ts">
-import { adhesionLink, biplaceReservationsChannel } from '~/config/links.config';
+import { adhesionLink, biplaceReservationsChannel } from 'shared';
 </script>
