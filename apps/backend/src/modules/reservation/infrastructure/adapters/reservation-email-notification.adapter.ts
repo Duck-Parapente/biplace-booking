@@ -4,6 +4,7 @@ import { MailClient } from '@libs/mail/mail.client';
 import { ReservationNotificationPort } from '@modules/reservation/domain/ports/reservation-notification.port';
 import { FlightLogProps } from '@modules/reservation/domain/reservation.types';
 import { Injectable, Logger } from '@nestjs/common';
+import { participationLink } from 'shared';
 
 const TEMPLATE_RESERVATION_CONFIRMATION = 'reservation_confirmed';
 const TEMPLATE_RESERVATION_CANCEL = 'reservation_cancelled';
@@ -135,6 +136,9 @@ export class ReservationEmailNotificationAdapter implements ReservationNotificat
             ? [initiator.firstName, initiator.lastName].filter(Boolean).join(' ')
             : `l'attribution automatique`,
           explanationTable,
+          ...(template === TEMPLATE_RESERVATION_CONFIRMATION && {
+            passengerContributionUrl: participationLink,
+          }),
         },
       });
     } catch (error) {
