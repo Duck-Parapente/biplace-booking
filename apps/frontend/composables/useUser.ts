@@ -3,6 +3,14 @@ import { z } from 'zod';
 
 import { userFormSchema, type UserFormData, type ValidationErrors } from '~/types/user';
 
+const requiredProfileFields = [
+  { key: 'firstName', label: 'Prénom' },
+  { key: 'lastName', label: 'Nom' },
+  { key: 'address', label: 'Adresse' },
+  { key: 'city', label: 'Ville' },
+  { key: 'phoneNumber', label: 'Téléphone' },
+] as const satisfies readonly { key: keyof UserFormData; label: string }[];
+
 export const useUser = () => {
   const { callApi } = useApi();
 
@@ -79,18 +87,11 @@ export const useUser = () => {
     }
   };
 
-  /**
-   * Check if the user's profile is complete
-   */
-  const isProfileComplete = (user: UserDto | null | undefined): boolean => {
-    return Boolean(
-      user?.firstName?.trim() &&
-        user.lastName?.trim() &&
-        user.address?.trim() &&
-        user.city?.trim() &&
-        user.phoneNumber?.trim(),
-    );
-  };
+  const getMissingProfileFields = (user: UserDto | null | undefined) =>
+    requiredProfileFields.filter(({ key }) => !user?.[key]?.trim());
+
+  const isProfileComplete = (user: UserDto | null | undefined): boolean =>
+    getMissingProfileFields(user).length === 0;
 
   /**
    * Update the current user's data
@@ -206,6 +207,7 @@ export const useUser = () => {
     updateUser,
     adminUpdateUser,
     validateUserForm,
+    getMissingProfileFields,
     isProfileComplete,
     getUserName,
   };
