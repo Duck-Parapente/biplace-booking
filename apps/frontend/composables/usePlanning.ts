@@ -1,6 +1,6 @@
 import type { PlanningDayDto } from 'shared';
 
-import { getWeekDays } from './useDateHelpers';
+import { getMonday, getWeekDays } from './useDateHelpers';
 
 export interface PlanningWeek {
   key: string;
@@ -26,7 +26,7 @@ export const usePlanning = () => {
 
   async function fetchWeeks(first: Date, last = first): Promise<PlanningWeek[]> {
     const startDate = planningDateKey(first);
-    const endDate = planningDateKey(getWeekDays(last).sunday);
+    const endDate = planningDateKey(getWeekDays(getMonday(last)).sunday);
     const days = await callApi<PlanningDayDto[]>(
       `/planning?startDate=${startDate}&endDate=${endDate}`,
     );
@@ -41,7 +41,11 @@ export const usePlanning = () => {
     );
 
     const weeks: PlanningWeek[] = [];
-    for (let start = first; start <= last; start = shiftPlanningWeek(start, 1)) {
+    for (
+      let start = getMonday(first);
+      planningDateKey(start) <= endDate;
+      start = shiftPlanningWeek(start, 1)
+    ) {
       const week: PlanningWeek = { key: planningDateKey(start), start, days: [] };
       for (let offset = 0; offset < 7; offset++) {
         const date = new Date(start);
