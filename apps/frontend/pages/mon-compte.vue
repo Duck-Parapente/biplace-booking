@@ -2,14 +2,23 @@
   <main class="h-full flex flex-col bg-gray-50 overflow-hidden">
     <div class="flex-1 p-3 max-w-xl mx-auto w-full flex flex-col min-h-0">
       <div
-        v-if="!isProfileComplete(userData)"
+        v-if="userData && !isProfileComplete(userData)"
         class="mb-6 p-3 bg-white border-l-4 border-blue-400 text-sm text-blue-800 shadow-sm"
       >
-        <p class="font-medium mb-1">ℹ️ Pourquoi ces informations ?</p>
-        <p class="text-xs">
-          Renseigne ton adresse, ta ville et ton numéro de téléphone pour faciliter les échanges
-          entre parapentistes.
-        </p>
+        <div v-if="isCityMissing" role="alert">
+          <p class="font-medium mb-1">Il manque ta ville</p>
+          <p id="city-help" class="text-xs">
+            Garde le numéro et le nom de la rue dans <strong>Adresse</strong> (ex. 12 rue des
+            Lilas). Indique ta commune dans <strong>Ville</strong> (ex. Annecy), puis clique sur
+            <strong>Mettre à jour</strong>.
+          </p>
+        </div>
+        <template v-else>
+          <p class="font-medium mb-1">ℹ️ Pourquoi ces informations ?</p>
+          <p class="text-xs">
+            Renseigne les informations manquantes pour faciliter les échanges entre parapentistes.
+          </p>
+        </template>
         <p class="text-xs mt-2">
           Pour plus d'informations sur le fonctionnement de l'app, consulte la
           <NuxtLink to="/faq" class="underline"> FAQ </NuxtLink>
@@ -134,6 +143,7 @@
             </label>
             <input
               id="address"
+              :aria-describedby="isCityMissing ? 'city-help' : undefined"
               v-model="formData.address"
               type="text"
               required
@@ -152,6 +162,7 @@
             </label>
             <input
               id="city"
+              :aria-describedby="isCityMissing ? 'city-help' : undefined"
               v-model.trim="formData.city"
               type="text"
               autocomplete="address-level2"
@@ -228,6 +239,8 @@ const {
 } = useUser();
 
 const { getDisplay: userStatus } = useUserStatus();
+
+const isCityMissing = computed(() => userData.value && !userData.value.city?.trim());
 
 const showAdhesionBanner = computed(() => {
   if (!userData.value?.isActive) return true;
