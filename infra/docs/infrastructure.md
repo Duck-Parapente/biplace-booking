@@ -56,7 +56,13 @@ après confirmation des rôles par Auth0. En cas d’échec, la requête renvoie
 Le backend tente de restaurer les rôles déjà modifiés pendant la requête et journalise
 tout échec de restauration.
 
-Le client Management API utilise `read:users` et `update:users`. La production est
+Le client du backend doit disposer des permissions de la Management API Auth0 pour
+[lire les rôles d’un utilisateur](https://auth0.com/docs/api/management/v2/users/get-user-roles)
+(`read:role_members`), [attribuer un rôle](https://auth0.com/docs/api/management/v2/users/post-user-roles)
+(`create:role_members`) et [retirer un rôle](https://auth0.com/docs/api/management/v2/users/delete-user-roles)
+(`delete:role_members`). Pour la lecture, Auth0 accepte aussi la combinaison `read:users` et `read:roles`.
+
+La production est
 le seul environnement activé par défaut car le tenant Auth0 est partagé avec staging.
 Pour utiliser un tenant de test dédié, définir `AUTH0_MANAGER_ROLE_ID` avec l’identifiant
 de son rôle `MANAGER` dans le fichier d’environnement du backend.
