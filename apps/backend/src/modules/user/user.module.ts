@@ -34,5 +34,6 @@ import { AUTH_PROVIDER, USER_REPOSITORY } from './user.di-tokens';
     { provide: AUTH_PROVIDER, useClass: AuthProviderAdapter },
     { provide: EVENT_EMITTER, useClass: EventEmitter },
   ],
+  exports: [AUTH_PROVIDER],
 })
 export class UserModule {}
