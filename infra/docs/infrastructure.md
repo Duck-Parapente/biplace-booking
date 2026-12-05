@@ -69,3 +69,21 @@ Voici la config du cron:
 
 **Pour plus de détails sur l'infrastructure serveur, l'accès SSH, les backups et les autres crons, voir la [documentation infrastructure du serveur](https://github.com/Duck-Parapente/server-entrypoint/blob/main/docs/infrastructure.md).**
 
+## Mail de confirmation de réservation
+
+Le corps du mail est géré dans le modèle Mailgun `reservation_confirmed`. Pour afficher la
+cagnotte passager, ajouter ce bloc à la version du modèle utilisée par l'environnement déployé :
+
+```handlebars
+{{#if passengerContributionUrl}}
+<p>
+  Si ton passager souhaite participer aux frais d’entretien du matériel biplace, tu peux
+  lui partager le <a href="{{passengerContributionUrl}}">lien de la cagnotte passager</a>.
+  La participation est facultative et le montant est libre.
+</p>
+{{/if}}
+```
+
+L'URL est fournie par le backend et partagée avec la page HelloAsso de l'application.
+La condition laisse le mail inchangé si l'URL n'est pas encore fournie par le backend.
+Vérifier l'aperçu avec puis sans `passengerContributionUrl` avant d'activer la nouvelle version.
