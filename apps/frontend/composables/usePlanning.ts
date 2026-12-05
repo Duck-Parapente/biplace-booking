@@ -24,9 +24,12 @@ export function shiftPlanningWeek(date: Date, weeks: number): Date {
 export const usePlanning = () => {
   const { callApi } = useApi();
 
-  async function fetchWeeks(first: Date, last = first): Promise<PlanningWeek[]> {
+  async function fetchWeeks(
+    first: Date,
+    last = getWeekDays(getMonday(first)).sunday,
+  ): Promise<PlanningWeek[]> {
     const startDate = planningDateKey(first);
-    const endDate = planningDateKey(getWeekDays(getMonday(last)).sunday);
+    const endDate = planningDateKey(last);
     const days = await callApi<PlanningDayDto[]>(
       `/planning?startDate=${startDate}&endDate=${endDate}`,
     );
