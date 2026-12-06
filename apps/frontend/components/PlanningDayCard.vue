@@ -1,8 +1,14 @@
 <template>
-  <div class="rounded shadow-sm" :class="dayAppearance">
+  <div
+    class="rounded shadow-sm"
+    :class="[
+      dayBackground,
+      isToday(day.date) ? 'border-2 border-gray-700' : 'border border-gray-200',
+    ]"
+  >
     <div
       @click="emit('toggle-expanded')"
-      class="px-3 py-1.5 cursor-pointer hover:bg-gray-100 transition"
+      class="px-3 py-1.5 cursor-pointer hover:bg-black/5 transition"
       :class="isExpanded ? 'border-b border-gray-200' : ''"
     >
       <div class="flex items-center justify-between">
@@ -126,10 +132,10 @@ const { isPackManagedByCurrentUser } = usePack();
 const { cancelReservation } = useReservation();
 
 const isPastDay = computed(() => isBeforeToday(props.day.date));
-const dayAppearance = computed(() => {
-  if (isPastDay.value) return 'bg-gray-100 border border-gray-200';
-  if (isToday(props.day.date)) return 'bg-white border-2 border-gray-700';
-  return 'bg-white border border-gray-200';
+const dayBackground = computed(() => {
+  const weekday = new Date(props.day.date).getDay();
+  if (weekday === 0 || weekday === 6) return isPastDay.value ? 'bg-slate-200' : 'bg-slate-100';
+  return isPastDay.value ? 'bg-gray-100' : 'bg-white';
 });
 
 const canCancelReservation = (pack: PackPlanningDto): boolean => {
