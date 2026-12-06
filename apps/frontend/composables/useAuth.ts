@@ -10,7 +10,7 @@ export interface UseAuth {
   login: () => Promise<void>;
   logout: () => void;
   isAuthenticated: Ref<boolean>;
-  user: Ref<{ name?: string } | undefined>;
+  user: Ref<{ name?: string; sub?: string } | undefined>;
   isLoading: Ref<boolean>;
   waitUntilReady: () => Promise<void>;
   getAccessToken: () => Promise<string>;
