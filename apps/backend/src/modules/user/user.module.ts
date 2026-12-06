@@ -14,7 +14,6 @@ import { GetUserHttpController } from './infrastructure/http/controllers/get-use
 import { GetUsersHttpController } from './infrastructure/http/controllers/get-users.http.controller';
 import { NewsAcknowledgementHttpController } from './infrastructure/http/controllers/news-acknowledgement.http.controller';
 import { UpdateUserHttpController } from './infrastructure/http/controllers/update-user.http.controller';
-import { ReservationEndedEventHandler } from './infrastructure/listeners/reservation-ended.event-handler';
 import { NewsAcknowledgementRepository } from './infrastructure/persistence/news-acknowledgement.repository';
 import { UserRepository } from './infrastructure/persistence/user.repository';
 import { AUTH_PROVIDER, USER_REPOSITORY } from './user.di-tokens';
@@ -35,7 +34,6 @@ import { AUTH_PROVIDER, USER_REPOSITORY } from './user.di-tokens';
     { provide: NewsAcknowledgementRepositoryPort, useClass: NewsAcknowledgementRepository },
     GetUsersService,
     UpdateUserService,
-    ReservationEndedEventHandler,
     { provide: USER_REPOSITORY, useClass: UserRepository },
     { provide: 'USER_REPOSITORY_FOR_AUTH', useClass: UserRepository },
     { provide: AUTH_PROVIDER, useClass: AuthProviderAdapter },
