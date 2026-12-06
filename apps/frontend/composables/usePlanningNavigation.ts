@@ -2,12 +2,14 @@ import { useSwipe } from '@vueuse/core';
 import { computed, nextTick, reactive, ref } from 'vue';
 
 import { getMonday, getWeekDays } from './useDateHelpers';
+import { useLocalStorage } from './useLocalStorage';
 import { planningDateKey, shiftPlanningWeek, usePlanning, type PlanningWeek } from './usePlanning';
 
 type PlanningEdge = 'previous' | 'next';
 
 export function usePlanningNavigation() {
   const { fetchWeeks } = usePlanning();
+  const { value: savedWeek } = useLocalStorage<string | null>('planning-week-start', null);
   const currentWeekStart = ref(getMonday(new Date()));
   const weeks = ref<PlanningWeek[]>([]);
 
@@ -29,6 +31,24 @@ export function usePlanningNavigation() {
 
   function dayCard(key: string) {
     return scrollContainer.value?.querySelector<HTMLElement>(`[data-planning-day="${key}"]`);
+  }
+
+  function selectWeek(monday: Date) {
+    currentWeekStart.value = monday;
+    savedWeek.value = planningDateKey(monday);
+  }
+
+  function openPlanning() {
+    const today = new Date();
+    const key = savedWeek.value;
+    if (typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key)) {
+      const date = new Date(`${key}T12:00:00`);
+      if (planningDateKey(date) === key) {
+        const monday = getMonday(date);
+        if (planningDateKey(monday) !== planningDateKey(getMonday(today))) return goToDate(monday);
+      }
+    }
+    return goToDate(today);
   }
 
   async function goToDate(date: Date, resetRange = false) {
@@ -56,7 +76,7 @@ export function usePlanningNavigation() {
       const card = dayCard(key);
       if (scrollContainer.value && card) {
         scrollContainer.value.scrollTop = card.offsetTop;
-        currentWeekStart.value = weekStart;
+        selectWeek(weekStart);
       }
     } catch {
       if (version === navigationVersion) {
@@ -191,7 +211,7 @@ export function usePlanningNavigation() {
       (section) => section.offsetTop + section.offsetHeight > scrollTop + 1,
     );
     const visibleWeek = weeks.value[visibleIndex];
-    if (visibleWeek) currentWeekStart.value = visibleWeek.start;
+    if (visibleWeek) selectWeek(visibleWeek.start);
 
     const preloadDistance = 160;
     if (scrollHeight - scrollTop - clientHeight < preloadDistance) void extendPlanning('next');
@@ -230,6 +250,7 @@ export function usePlanningNavigation() {
     retryPlanning,
     previousWeek,
     nextWeek,
+    openPlanning,
     goToToday,
     handleHistoryKey,
     handleWheel,
