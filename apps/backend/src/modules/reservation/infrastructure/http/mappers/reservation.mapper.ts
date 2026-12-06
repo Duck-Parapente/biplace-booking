@@ -29,7 +29,6 @@ export function mapPlanningDataToDto(planningData: PlanningData[]): PlanningDayD
         ? {
             id: reservation.id.uuid,
             userId: reservation.userId?.uuid,
-            participantIds: reservation.participantIds,
             publicComment: reservation.publicComment || null,
             isCancelable: reservation.isCancelable,
           }
@@ -38,17 +37,20 @@ export function mapPlanningDataToDto(planningData: PlanningData[]): PlanningDayD
   }));
 }
 
-export function mapPackReservationsToDto({
-  totalFlightsCount,
-  totalFlightsMinutes,
-  packReservations,
-  ownerFullName,
-  description,
-  details,
-  lastControlDate,
-  lastRescueFoldingDate,
-  flightsMinutesSinceLastControlDate,
-}: PackReservationsWithDetails): PackReservationsDto {
+export function mapPackReservationsToDto(
+  {
+    totalFlightsCount,
+    totalFlightsMinutes,
+    packReservations,
+    ownerFullName,
+    description,
+    details,
+    lastControlDate,
+    lastRescueFoldingDate,
+    flightsMinutesSinceLastControlDate,
+  }: PackReservationsWithDetails,
+  viewerId: string,
+): PackReservationsDto {
   return {
     reservations: packReservations.map((reservation) => ({
       id: reservation.id.uuid,
@@ -59,6 +61,10 @@ export function mapPackReservationsToDto({
       manualCost: reservation.manualCost?.value ?? null,
       automaticCost: reservation.automaticCost?.value ?? null,
       participantIds: reservation.participantIds,
+      sharedCost:
+        reservation.userId?.uuid === viewerId || reservation.participantIds.includes(viewerId)
+          ? reservation.sharedCost
+          : undefined,
       flightLogs: reservation.flightLogs,
       // Older clients display a single daily total.
       flightLog: reservation.flightLogs.length

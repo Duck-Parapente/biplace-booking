@@ -93,6 +93,29 @@ export class ReservationEmailNotificationAdapter implements ReservationNotificat
     }
   }
 
+  async notifyPackOwnerOfFlightLog(logId: string): Promise<void> {
+    const log = await prisma.flightLog.findUniqueOrThrow({
+      where: { id: logId },
+      include: { pilot: true, reservation: { include: { pack: { include: { owner: true } } } } },
+    });
+    const { pack, startingDate } = log.reservation;
+    const pilot =
+      [log.pilot?.firstName, log.pilot?.lastName].filter(Boolean).join(' ') ||
+      log.pilot?.email ||
+      'Un pilote';
+    await this.mailClient.sendEmail({
+      to: pack.owner.email,
+      subject: `Observation sur le pack ${pack.label}`,
+      text: [
+        `${pilot} souhaite te prévenir au sujet du pack ${pack.label} pour la journée du ${formatDate(startingDate)}.`,
+        `Vol et gonflage déclarés par ce pilote : ${log.flightsMinutes} min. Nombre de vols : ${log.flightsCount}.`,
+        log.publicComment,
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+    });
+  }
+
   private async sendReservationNotificationEmail(
     reservationId: UUID,
     initiatedBy: UUID | undefined,
