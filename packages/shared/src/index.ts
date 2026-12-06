@@ -7,3 +7,4 @@ export * from './types/reservation';
 export * from './types/planning';
 export * from './types/config';
 export * from './links';
+export * from './types/news';
