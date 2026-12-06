@@ -46,12 +46,11 @@
     <div class="border-l-4 border-orange-500 pl-4 py-2">
       <h4 class="font-semibold text-gray-900 mb-1">🎯 Après la date de la réservation</h4>
       <p class="mb-3">
-        Si tu as partagé le biplace, ouvre la journée dans le planning ou dans « Infos packs » et
-        clique sur
-        <strong>Déclarer ma participation</strong>. Jusqu’à trois pilotes, titulaire compris,
-        peuvent partager les Coins à parts égales. Chacun peut ajouter ou corriger ses saisies dans
-        « Mes demandes », même après la clôture. Le titulaire clôture la journée après les
-        vérifications du matériel.
+        Si tu as partagé le biplace, ouvre le carnet dans « Infos packs ». Sous la réservation,
+        clique sur <strong>Déclarer ma participation</strong> pour voir ta part de Coins et
+        confirmer. Jusqu’à trois pilotes, titulaire compris, peuvent partager la journée. Renseigne
+        ensuite tes vols et tes observations en une seule saisie, même après la clôture. Tu peux
+        aussi prévenir le responsable du pack. Le titulaire renseigne ses propres vols à la clôture.
       </p>
       <p class="mb-3">
         La clôture est <strong>obligatoire</strong> même si tu n'as pas volé. Tu ne pourras pas
