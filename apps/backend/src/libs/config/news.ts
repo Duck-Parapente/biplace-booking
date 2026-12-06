@@ -2,13 +2,6 @@ import type { NewsEntry } from 'shared';
 
 export const NEWS: NewsEntry[] = [
   {
-    version: 7,
-    date: '2026-12-06',
-    title: 'Parcourir le planning et retrouver un pilote',
-    content:
-      'Faites défiler le planning vers le haut pour voir les jours précédents et vers le bas pour voir les jours suivants. Les samedis et dimanches ont un fond gris clair. Le bouton en forme de cible vous ramène à aujourd’hui.<br><br>Ouvrez une journée puis cliquez sur le nom du pilote pour lui téléphoner, lui écrire ou ouvrir sa fiche dans « Contacts » et consulter son adresse.',
-  },
-  {
     version: 5,
     date: '2026-10-22',
     title: 'Contacter un pilote depuis le carnet de vol',
