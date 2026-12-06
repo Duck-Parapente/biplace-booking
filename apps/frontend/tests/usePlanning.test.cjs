@@ -16,7 +16,7 @@ function loadComposable(name, globals = {}) {
   return exports;
 }
 
-test('opening on a Sunday starts with that day and includes the following calendar week', async () => {
+test('a range starting on a Sunday is grouped into calendar weeks', async () => {
   const { usePlanning } = loadComposable('usePlanning', {
     require: () => loadComposable('useDateHelpers'),
     useApi: () => ({
@@ -38,6 +38,52 @@ test('opening on a Sunday starts with that day and includes the following calend
       ['2026-12-07', 7, '2026-12-07'],
     ],
   );
+});
+
+test('reopening a saved week preloads both neighbors and anchors on the saved Monday', async () => {
+  const vue = require('vue');
+  const saved = vue.ref('2026-03-23');
+  const helpers = loadComposable('useDateHelpers');
+  const planning = loadComposable('usePlanning', {
+    require: () => helpers,
+    useApi: () => ({
+      async callApi(path) {
+        assert.equal(path, '/planning?startDate=2026-03-16&endDate=2026-04-05');
+        return Array.from({ length: 21 }, (_, offset) => ({
+          date: new Date(Date.UTC(2026, 2, 16 + offset)).toISOString(),
+          packs: [],
+        }));
+      },
+    }),
+  });
+  const imports = {
+    vue,
+    '@vueuse/core': { useSwipe() {} },
+    './useDateHelpers': helpers,
+    './usePlanning': planning,
+    './useLocalStorage': { useLocalStorage: () => ({ value: saved }) },
+  };
+  const { usePlanningNavigation } = loadComposable('usePlanningNavigation', {
+    require: (name) => imports[name],
+  });
+  const navigation = usePlanningNavigation();
+  const container = {
+    scrollTop: 0,
+    querySelector(selector) {
+      const days = navigation.weeks.value.flatMap((week) => week.days);
+      const index = days.findIndex(
+        (day) => selector === `[data-planning-day="${day.date.slice(0, 10)}"]`,
+      );
+      return index < 0 ? null : { offsetTop: index * 100 };
+    },
+  };
+  navigation.scrollContainer.value = container;
+  await navigation.openPlanning();
+  assert.equal(container.scrollTop, 700);
+  assert.equal(saved.value, '2026-03-23');
+  navigation.nextWeek();
+  assert.equal(container.scrollTop, 1400);
+  assert.equal(saved.value, '2026-03-30');
 });
 
 test('loading history stops before the first day already displayed', async () => {
