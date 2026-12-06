@@ -19,7 +19,7 @@ export class CancelReservationService implements ICommandHandler<CancelReservati
 
   async execute({ reservation, metadata }: CancelReservationCommand): Promise<void> {
     const cancelledReservation = reservation.cancel(metadata);
-    await this.reservationRepository.update(cancelledReservation);
+    await this.reservationRepository.cancel(cancelledReservation);
 
     if (reservation.reservationWishId) {
       await this.updateReservationWishService.cancelReservationWish(

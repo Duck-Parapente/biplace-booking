@@ -27,6 +27,7 @@ import { CreateReservationHttpController } from './infrastructure/http/controlle
 import { GetPackReservationsHttpController } from './infrastructure/http/controllers/get-pack-reservations.http.controller';
 import { GetPlanningHttpController } from './infrastructure/http/controllers/get-planning.http.controller';
 import { GetReservationWishesHttpController } from './infrastructure/http/controllers/get-reservation-wishes.http.controller';
+import { ReservationParticipationHttpController } from './infrastructure/http/controllers/reservation-participation.http.controller';
 import { UpdateReservationWishHttpController } from './infrastructure/http/controllers/update-reservation-wish.http.controller';
 import { UpdateReservationHttpController } from './infrastructure/http/controllers/update-reservation.http.controller';
 import { ReservationCancelledEventHandler } from './infrastructure/listeners/reservation-cancelled.event-handler';
@@ -56,6 +57,7 @@ import {
     GetPackReservationsHttpController,
     CancelReservationHttpController,
     CloseReservationHttpController,
+    ReservationParticipationHttpController,
   ],
   providers: [
     CreateReservationWishService,

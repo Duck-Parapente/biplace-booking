@@ -22,17 +22,17 @@ afterEach(() => {
 
 it('advances the score window at Paris midnight, including across a leap year', async () => {
   const query = jest.fn().mockResolvedValue([]);
-  mockDb = { $queryRaw: query } as unknown as Prisma.TransactionClient;
+  mockDb = { reservation: { findMany: query } } as unknown as Prisma.TransactionClient;
   jest.useFakeTimers({ now: new Date('2025-02-27T22:59:59Z') });
 
   await getCurrentScores([]);
   expect(query).not.toHaveBeenCalled();
   await getCurrentScores(['alice']);
-  expect(query.mock.lastCall?.at(-1)).toEqual(new Date('2024-02-29T00:00:00Z'));
+  expect(query.mock.lastCall?.[0].where.startingDate.gte).toEqual(new Date('2024-02-29T00:00:00Z'));
 
   jest.advanceTimersByTime(1000);
   await getCurrentScores(['alice']);
-  expect(query.mock.lastCall?.at(-1)).toEqual(new Date('2024-03-01T00:00:00Z'));
+  expect(query.mock.lastCall?.[0].where.startingDate.gte).toEqual(new Date('2024-03-01T00:00:00Z'));
 });
 
 // Run against a migrated PostgreSQL test database. All fixtures are rolled back.

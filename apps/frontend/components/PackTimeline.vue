@@ -115,23 +115,22 @@
               </div>
 
               <div
-                v-if="item.data.flightLog"
+                v-for="log in item.data.flightLogs"
+                :key="log.id"
                 class="bg-gray-100 rounded-lg p-2 space-y-1.5 text-sm"
               >
+                <p v-if="log.pilotId" class="font-medium">{{ getUserName(log.pilotId) }}</p>
                 <div class="flex items-center gap-2">
                   <span class="font-semibold">Temps de vol:</span>
-                  <span>{{ item.data.flightLog.flightTimeMinutes }} minutes</span>
+                  <span>{{ log.flightTimeMinutes }} minutes</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="font-semibold">Nombre de vols:</span>
-                  <span>{{ item.data.flightLog.flightsCount }}</span>
+                  <span>{{ log.flightsCount }}</span>
                 </div>
-                <div
-                  v-if="item.data.flightLog.publicComment"
-                  class="pt-1.5 border-t border-gray-200"
-                >
+                <div v-if="log.publicComment" class="pt-1.5 border-t border-gray-200">
                   <p class="font-semibold mb-1">Commentaire:</p>
-                  <p class="italic text-gray-600">"{{ item.data.flightLog.publicComment }}"</p>
+                  <p class="italic text-gray-600">"{{ log.publicComment }}"</p>
                 </div>
               </div>
             </div>
@@ -172,7 +171,11 @@ const { getUserName, getUsers, userData } = useUser();
 const timeline = computed<TimelineItem[]>(() => {
   const reservationItems: TimelineItem[] = props.reservations
     .filter((reservation) => {
-      if (!editMode.value && reservation.status === ReservationWishStatusDto.CANCELLED)
+      if (
+        !editMode.value &&
+        reservation.status === ReservationWishStatusDto.CANCELLED &&
+        !reservation.flightLogs.length
+      )
         return false;
       if (!showConfirmed.value && reservation.status === ReservationWishStatusDto.CONFIRMED)
         return false;

@@ -1,16 +1,18 @@
 import { CommandProps, Command } from '@libs/ddd';
 import { ReservationEntity } from '@modules/reservation/domain/reservation.entity';
-import { FlightLogProps } from '@modules/reservation/domain/reservation.types';
+import { FlightLogInputDto } from 'shared';
 
 export class CloseReservationCommand extends Command {
   readonly reservation: ReservationEntity;
-  readonly flightLog: FlightLogProps;
+  readonly lastLog?: FlightLogInputDto;
+  readonly shouldWarnPackOwner: boolean;
   readonly packNote?: string;
 
   constructor(props: CommandProps<CloseReservationCommand>) {
     super(props);
     this.reservation = props.reservation;
-    this.flightLog = props.flightLog;
+    this.lastLog = props.lastLog;
+    this.shouldWarnPackOwner = props.shouldWarnPackOwner;
     this.packNote = props.packNote;
   }
 }
