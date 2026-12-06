@@ -10,7 +10,7 @@ Pour lancer le projet, il te faut:
 
 - `docker` avec le plugin compose (docker-compose est déprécié)
 - `node` 24.22.1 ou une version 24.x plus récente (cf. `.nvmrc` et `package.json`)
-- `pnpm` 9.0.0 (cf. `packageManager` dans `package.json`)
+- `pnpm` 10.34.9 (cf. `packageManager` dans `package.json`)
 
 Avec nvm, lancer `nvm install` puis `nvm use` à la racine du dépôt.
 Le backend Docker utilise également Node 24.22.1 pour le build et la production.

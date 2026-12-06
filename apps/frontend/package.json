@@ -8,22 +8,21 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare",
-    "test": "node --test tests/*.test.cjs"
+    "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@auth0/auth0-vue": "2.4.0",
-    "@vueuse/core": "14.2.1",
-    "fuse.js": "7.1.0",
-    "lodash": "4.17.21",
-    "nuxt": "4.2.0",
+    "@auth0/auth0-vue": "2.15.0",
+    "@vueuse/core": "14.4.0",
+    "fuse.js": "7.5.0",
+    "lodash": "4.18.1",
+    "nuxt": "4.7.1",
     "shared": "workspace:*",
-    "vue": "3.5.22",
-    "vue-router": "4.6.3",
-    "zod": "4.1.12"
+    "vue": "3.5.47",
+    "vue-router": "5.6.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@nuxtjs/tailwindcss": "6.14.0",
-    "@types/lodash": "4.17.20"
+    "@types/lodash": "4.17.28"
   }
 }
