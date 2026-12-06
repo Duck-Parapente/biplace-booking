@@ -17,11 +17,3 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     return user;
   }
 }
-
-@Injectable()
-export class OptionalJwtAuthGuard extends JwtAuthGuard {
-  canActivate(context: ExecutionContext) {
-    const { headers } = context.switchToHttp().getRequest();
-    return headers.authorization === undefined || super.canActivate(context);
-  }
-}

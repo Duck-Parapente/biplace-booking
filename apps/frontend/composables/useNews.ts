@@ -2,7 +2,7 @@ import { createSharedComposable } from '@vueuse/core';
 import type { NewsFeedEntry } from 'shared';
 
 export const useNews = createSharedComposable(() => {
-  const { callApi, callPublicApi } = useApi();
+  const { callApi } = useApi();
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   const { value: lastSeenVersion, setValue: setLastSeenVersion } = useLocalStorage<number>(
     'news-last-seen-version',
@@ -10,24 +10,22 @@ export const useNews = createSharedComposable(() => {
   );
 
   const news = ref<NewsFeedEntry[]>([]);
-  const loading = ref(true);
+  const loading = ref(false);
   const loadError = ref('');
-  const account = computed(() => {
-    if (authLoading.value) return undefined;
-    return isAuthenticated.value ? user.value?.sub : null;
-  });
+  const account = computed(() =>
+    isAuthenticated.value && !authLoading.value ? user.value?.sub : undefined,
+  );
 
   // A slow response for the previous account must never replace the current feed.
   let latestRequest = 0;
   async function refresh() {
     const request = ++latestRequest;
-    loading.value = true;
+    loading.value = !!account.value;
     loadError.value = '';
-    if (account.value === undefined) return;
+    if (!account.value) return;
 
     try {
-      const fetchNews = account.value === null ? callPublicApi : callApi;
-      const feed = await fetchNews<NewsFeedEntry[]>('/news');
+      const feed = await callApi<NewsFeedEntry[]>('/news');
       if (request === latestRequest) news.value = feed;
     } catch {
       if (request === latestRequest) loadError.value = 'Impossible de charger les nouveautés.';
