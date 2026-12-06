@@ -1,17 +1,20 @@
 ARG NODE_VERSION=24.22.1
 
-FROM node:${NODE_VERSION}-bookworm-slim AS build
+FROM node:${NODE_VERSION}-bookworm-slim AS base
 WORKDIR /app
-ENV NODE_OPTIONS=--dns-result-order=ipv4first
+ENV COREPACK_HOME=/opt/corepack
 
-# Enable corepack and set pnpm version
-RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
-
-# Install OpenSSL (needed for Prisma)
+# OpenSSL is required by Prisma during generation and at runtime.
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 
-# Workspace root files
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+# Cache the package manager pinned by the project for the runtime user as well.
+COPY package.json ./
+RUN corepack enable && corepack install
+
+FROM base AS build
+ENV NODE_OPTIONS=--dns-result-order=ipv4first
+
+COPY pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY patches ./patches
 
 # Workspace package.json files (for caching)
@@ -21,9 +24,11 @@ COPY packages/shared/package.json packages/shared/
 # Install full deps (dev + prod) for building
 RUN pnpm install --frozen-lockfile
 
-# Copy full source after installing deps (to leverage Docker cache)
-COPY packages/shared packages/shared
-COPY apps/backend apps/backend
+# Keep host node_modules and build outputs out of the Linux build.
+COPY packages/shared/tsconfig*.json packages/shared/
+COPY packages/shared/src packages/shared/src
+COPY apps/backend/tsconfig.json apps/backend/prisma.config.ts apps/backend/
+COPY apps/backend/src apps/backend/src
 
 # Generate Prisma client
 RUN pnpm -C apps/backend exec prisma generate
@@ -32,19 +37,16 @@ RUN pnpm -C apps/backend exec prisma generate
 RUN pnpm -C packages/shared build
 RUN pnpm -C apps/backend build
 
-# Prune dev dependencies to create production node_modules
-RUN pnpm prune --prod
+# Reinstall only runtime dependencies from the store populated above.
+RUN rm -rf node_modules apps/backend/node_modules packages/shared/node_modules \
+    && pnpm install --offline --prod --frozen-lockfile \
+    && pnpm -C apps/backend exec prisma generate
 
 # -------------------------------
 # Production image
 # -------------------------------
-FROM node:${NODE_VERSION}-bookworm-slim AS prod
-WORKDIR /app
+FROM base AS prod
 ENV NODE_ENV=production
-
-RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
-
-RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 
 # Copy everything from build stage (includes node_modules, built artifacts, prisma files)
 COPY --from=build /app ./
