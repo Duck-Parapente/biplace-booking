@@ -11,7 +11,7 @@ RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists
 COPY package.json ./
 RUN corepack enable && corepack install
 
-FROM base AS build
+FROM base AS dependencies
 ENV NODE_OPTIONS=--dns-result-order=ipv4first
 
 COPY pnpm-workspace.yaml pnpm-lock.yaml ./
@@ -24,23 +24,26 @@ COPY packages/shared/package.json packages/shared/
 # Install full deps (dev + prod) for building
 RUN pnpm install --frozen-lockfile
 
-# Keep host node_modules and build outputs out of the Linux build.
-COPY packages/shared/tsconfig*.json packages/shared/
-COPY packages/shared/src packages/shared/src
-COPY apps/backend/tsconfig.json apps/backend/prisma.config.ts apps/backend/
-COPY apps/backend/src apps/backend/src
-
-# Generate Prisma client
+FROM dependencies AS build
+COPY apps/backend/prisma.config.ts apps/backend/
+COPY apps/backend/src/libs/database/prisma/schema.prisma apps/backend/src/libs/database/prisma/
 RUN pnpm -C apps/backend exec prisma generate
 
-# Build workspace
+COPY packages/shared/tsconfig*.json packages/shared/
+COPY packages/shared/src packages/shared/src
 RUN pnpm -C packages/shared build
+
+COPY apps/backend/tsconfig.json apps/backend/
+COPY apps/backend/src apps/backend/src
 RUN pnpm -C apps/backend build
 
-# Reinstall only runtime dependencies from the store populated above.
+# Cache runtime dependencies separately so an application edit only recompiles code.
+FROM dependencies AS runtime-dependencies
 RUN rm -rf node_modules apps/backend/node_modules packages/shared/node_modules \
-    && pnpm install --offline --prod --frozen-lockfile \
-    && pnpm -C apps/backend exec prisma generate
+    && pnpm install --offline --prod --frozen-lockfile
+COPY apps/backend/prisma.config.ts apps/backend/
+COPY apps/backend/src/libs/database/prisma/schema.prisma apps/backend/src/libs/database/prisma/
+RUN pnpm -C apps/backend exec prisma generate
 
 # -------------------------------
 # Production image
@@ -48,8 +51,13 @@ RUN rm -rf node_modules apps/backend/node_modules packages/shared/node_modules \
 FROM base AS prod
 ENV NODE_ENV=production
 
-# Copy everything from build stage (includes node_modules, built artifacts, prisma files)
-COPY --from=build /app ./
+COPY --from=runtime-dependencies /app ./
+COPY packages/shared/tsconfig*.json packages/shared/
+COPY packages/shared/src packages/shared/src
+COPY --from=build /app/packages/shared/dist packages/shared/dist
+COPY apps/backend/tsconfig.json apps/backend/
+COPY apps/backend/src apps/backend/src
+COPY --from=build /app/apps/backend/dist apps/backend/dist
 
 EXPOSE 3001
 USER node
