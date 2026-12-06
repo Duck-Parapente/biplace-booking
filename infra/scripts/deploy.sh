@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+SECONDS=0
 
 usage() {
   cat <<'EOF'
-Usage: scripts/deploy-image.sh <staging|prod>
+Usage: infra/scripts/deploy.sh <staging|prod>
 
 Automatically cleans previous local *-biplace.tar.gz archives (stored in .tmp/) before building.
 
@@ -19,7 +20,7 @@ Steps:
   0. verify clean working tree then checkout environment branch, fetch, hard reset
   (clean) remove old archives in .tmp/
   1. docker buildx build (loads image locally)
-  2. docker save | gzip -> .tmp/<env>-biplace.tar.gz
+  2. docker save | pigz (or gzip) -> .tmp/<env>-biplace.tar.gz
   3. scp archive to remote host (unless SKIP_SCP set)
   4. remote git sync: git fetch origin && git reset --hard origin/<env>
   5. remote restart: /srv/<env>-biplace/infra/scripts/restart-app.sh <env>
@@ -79,10 +80,6 @@ clean_archives() {
 
 build_image() {
   echo "[1/5] Building image ${IMAGE_TAG} for ${PLATFORM}..."
-  docker buildx ls >/dev/null 2>&1 || {
-    echo "docker buildx not available. Install/enable buildx." >&2
-    exit 2
-  }
   docker buildx build \
     --pull \
     --platform "${PLATFORM}" \
@@ -92,8 +89,12 @@ build_image() {
 }
 
 save_archive() {
-  echo "[2/5] Saving and compressing image -> ${ARCHIVE} ..."
-  docker save "${IMAGE_TAG}" | gzip > "${ARCHIVE}"
+  local compressor=gzip
+  if command -v pigz >/dev/null 2>&1; then
+    compressor=pigz
+  fi
+  echo "[2/5] Saving and compressing image with ${compressor} -> ${ARCHIVE} ..."
+  docker save "${IMAGE_TAG}" | "${compressor}" > "${ARCHIVE}"
 }
 
 maybe_skip_scp() {
@@ -161,26 +162,30 @@ transfer_files() (
 
 remote_git_sync() {
   echo "[4/5] Remote git sync in ${REMOTE_APP_DIR} (branch: ${ENVIRONMENT})..."
-  if ssh "${REMOTE_HOST}" "cd '${REMOTE_APP_DIR}' && git fetch origin && git checkout ${ENVIRONMENT} && git reset --hard origin/${ENVIRONMENT}"; then
-    echo "Remote git sync completed."
-  else
-    echo "Remote git sync failed (directory or branch may be invalid)." >&2
-  fi
+  ssh "${REMOTE_HOST}" "cd '${REMOTE_APP_DIR}' && git fetch origin && git checkout ${ENVIRONMENT} && git reset --hard origin/${ENVIRONMENT}"
+  echo "Remote git sync completed."
 }
 
 remote_restart() {
   local cmd="${REMOTE_APP_DIR}/infra/scripts/restart-app.sh"
   echo "[5/5] Executing remote restart: ${cmd}"
-  if ssh "${REMOTE_HOST}" "${cmd}"; then
-    echo "Remote restart completed."
-    echo "[info] Prisma migrations will run inside the container (CMD runs 'prisma migrate deploy')."
+  ssh "${REMOTE_HOST}" "${cmd}"
+  echo "Remote restart completed."
+  echo "[info] Prisma migrations will run inside the container (CMD runs 'prisma migrate deploy')."
+}
+
+report_duration() {
+  local status=$? elapsed=$SECONDS
+  if (( status == 0 )); then
+    printf '[time] Total: %dm %02ds\n' "$((elapsed / 60))" "$((elapsed % 60))"
   else
-    echo "Remote restart command failed or script missing: ${cmd}" >&2
+    printf '[time] Failed after %dm %02ds (exit %d)\n' "$((elapsed / 60))" "$((elapsed % 60))" "$status" >&2
   fi
 }
 
 run() {
   parse_args "$@"
+  trap report_duration EXIT
   setup_paths
   checkout_branch
   clean_archives
