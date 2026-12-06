@@ -41,7 +41,7 @@
             :day="{ ...day, packs: day.packs.filter((pack) => selectedPacks.has(pack.packId)) }"
             :is-expanded="expandedDays.has(day.date)"
             @toggle-expanded="toggleDay(day.date)"
-            @reservation-changed="refreshPlanning"
+            @after-cancel-reservation="refreshPlanning"
           />
         </section>
       </div>

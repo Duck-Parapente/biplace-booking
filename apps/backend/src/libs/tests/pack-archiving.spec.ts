@@ -125,7 +125,6 @@ describe('Pack archiving across reservation use cases', () => {
           startingDate: planningStart,
           endingDate: planningEnd,
           context: 'CLASSIC',
-          participantIds: [],
           isCancelable: true,
         },
       ]);
@@ -157,7 +156,6 @@ describe('Pack archiving across reservation use cases', () => {
             endingDate: planningEnd,
             context: 'CLASSIC',
             isCancelable: false,
-            participantIds: [],
           },
         ]);
         const planning = new GetPlanningService(
@@ -195,7 +193,6 @@ describe('Pack archiving across reservation use cases', () => {
             endingDate: startingDate.startOfDayInUTC(1),
             context: 'CLASSIC',
             isCancelable: false,
-            participantIds: [],
           })),
         );
         const planning = new GetPlanningService(
@@ -273,7 +270,6 @@ describe('Pack archiving across reservation use cases', () => {
         endingDate: pastEnd,
         context: 'CLASSIC',
         isCancelable: false,
-        participantIds: [],
       },
     ]);
     const planning = new GetPlanningService(

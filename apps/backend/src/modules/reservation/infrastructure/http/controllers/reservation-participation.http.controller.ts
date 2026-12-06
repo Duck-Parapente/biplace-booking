@@ -4,7 +4,11 @@ import { MaintenanceModeGuard } from '@libs/guards/maintenance-mode.guard';
 import { Roles } from '@libs/guards/roles.decorator';
 import { RolesGuard } from '@libs/guards/roles.guard';
 import { FlightLogRepositoryPort } from '@modules/reservation/domain/ports/flight-log.repository.port';
-import { FLIGHT_LOG_REPOSITORY } from '@modules/reservation/reservation.di-tokens';
+import { ReservationNotificationPort } from '@modules/reservation/domain/ports/reservation-notification.port';
+import {
+  FLIGHT_LOG_REPOSITORY,
+  RESERVATION_NOTIFICATION_PORT,
+} from '@modules/reservation/reservation.di-tokens';
 import {
   Body,
   Controller,
@@ -22,7 +26,11 @@ import { FlightLogInputDto, UserRoles } from 'shared';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRoles.USER)
 export class ReservationParticipationHttpController {
-  constructor(@Inject(FLIGHT_LOG_REPOSITORY) private readonly logs: FlightLogRepositoryPort) {}
+  constructor(
+    @Inject(FLIGHT_LOG_REPOSITORY) private readonly logs: FlightLogRepositoryPort,
+    @Inject(RESERVATION_NOTIFICATION_PORT)
+    private readonly notifications: ReservationNotificationPort,
+  ) {}
 
   @Get('participation')
   details(@Param('id', ParseUUIDPipe) id: string) {
@@ -47,7 +55,14 @@ export class ReservationParticipationHttpController {
     @Request() { user }: { user: AuthenticatedUser },
     @Body() log: FlightLogInputDto,
   ) {
-    await this.logs.saveLog(id, user.id.uuid, logId, log);
+    const created = await this.logs.saveLog(id, user.id.uuid, logId, log);
+    if (created && log.shouldWarnPackOwner) {
+      try {
+        await this.notifications.notifyPackOwnerOfFlightLog(logId);
+      } catch {
+        return { saved: true, notificationFailed: true };
+      }
+    }
     return { saved: true };
   }
 }

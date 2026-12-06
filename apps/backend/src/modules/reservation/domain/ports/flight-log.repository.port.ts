@@ -16,6 +16,6 @@ export interface FlightLogRepositoryPort {
     userId: string,
     logId: string,
     log: FlightLogInputDto,
-  ): Promise<void>;
+  ): Promise<boolean>;
   close(reservationId: string, day: CloseFlightDay): Promise<void>;
 }

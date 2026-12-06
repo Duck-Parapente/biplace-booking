@@ -9,10 +9,7 @@ import {
   CloseFlightDay,
   FlightLogRepositoryPort,
 } from '@modules/reservation/domain/ports/flight-log.repository.port';
-import {
-  calculateReservationCost,
-  ReservationCostEventType,
-} from '@modules/reservation/domain/reservation-cost.helper';
+import { flightDayCost } from '@modules/reservation/domain/reservation-cost.helper';
 import {
   BadRequestException,
   ConflictException,
@@ -68,25 +65,12 @@ export class FlightLogRepository implements FlightLogRepositoryPort {
       },
     });
     if (!reservation) throw new NotFoundException('Réservation introuvable.');
-    const total = reservation.manualCost ?? reservation.automaticCost;
-    const estimated = total === null && reservation.status === 'CONFIRMED';
     return {
       pilotIds: [
         ...(reservation.userId ? [reservation.userId] : []),
         ...reservation.participants.map((p) => p.userId),
       ],
-      totalCost:
-        total ??
-        (estimated
-          ? calculateReservationCost({
-              eventType: ReservationCostEventType.CLOSE,
-              createdAt: DateValueObject.fromDate(reservation.createdAt),
-              startingDate: DateValueObject.fromDate(reservation.startingDate),
-              now: DateValueObject.now(),
-              context: reservation.context,
-            }).value
-          : 0),
-      estimated,
+      ...flightDayCost(reservation),
       flightLogs: reservation.flightLogs.map((log) => ({
         id: log.id,
         pilotId: log.pilotId,
@@ -120,30 +104,40 @@ export class FlightLogRepository implements FlightLogRepositoryPort {
     userId: string,
     id: string,
     log: FlightLogInputDto,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const values = logValues(log);
-    await prisma.$transaction(async (tx) => {
+    const publicComment = log.packNote?.trim() || null;
+    return prisma.$transaction(async (tx) => {
       const reservation = await lockedReservation(tx, reservationId);
       checkFlightDay(reservation);
-      if (
-        reservation.userId !== userId &&
-        !reservation.participants.some((p) => p.userId === userId)
-      ) {
-        throw new ForbiddenException('Déclare ta participation avant de saisir un vol.');
+      if (!reservation.participants.some((p) => p.userId === userId)) {
+        throw new ForbiddenException('Cette saisie est réservée aux participants déclarés.');
       }
-      const existing = await tx.flightLog.findUnique({ where: { id } });
+      const existing = await tx.flightLog.findFirst({ where: { reservationId, pilotId: userId } });
       if (existing) {
-        if (existing.pilotId !== userId || existing.reservationId !== reservationId) {
-          throw new ForbiddenException(
-            'Tu peux modifier uniquement tes saisies sur cette réservation.',
-          );
+        if (
+          existing.id === id &&
+          existing.flightsCount === values.flightsCount &&
+          existing.flightsMinutes === values.flightsMinutes &&
+          existing.publicComment === publicComment
+        ) {
+          return false;
         }
-        await tx.flightLog.update({ where: { id }, data: values });
-      } else {
-        await tx.flightLog.create({
-          data: { id, reservationId, pilotId: userId, createdAt: new Date(), ...values },
-        });
+        throw new ConflictException('Ta saisie pour cette réservation est définitive.');
       }
+      const inserted = await tx.flightLog.createMany({
+        data: {
+          id,
+          reservationId,
+          pilotId: userId,
+          createdAt: new Date(),
+          publicComment,
+          ...values,
+        },
+        skipDuplicates: true,
+      });
+      if (!inserted.count) throw new ConflictException('Identifiant de saisie déjà utilisé.');
+      return true;
     });
   }
 
@@ -155,6 +149,16 @@ export class FlightLogRepository implements FlightLogRepositoryPort {
       const record = await lockedReservation(tx, id);
       const reservation = toEntity(record);
       if (lastLog) {
+        if (
+          await tx.flightLog.findFirst({
+            where: { reservationId: id, pilotId: record.userId },
+            select: { id: true },
+          })
+        ) {
+          throw new ConflictException(
+            'Les vols du titulaire ont déjà été saisis. Clôture sans nouvelle saisie.',
+          );
+        }
         await tx.flightLog.create({
           data: {
             id: UUID.random().uuid,

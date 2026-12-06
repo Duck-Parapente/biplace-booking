@@ -1,14 +1,13 @@
 <template>
-  <div v-if="action" class="mt-2 text-sm" @click.stop>
-    <CloseReservationModal
-      v-if="action === 'close'"
-      :reservation-id="reservationId"
-      @closed="emit('changed')"
-    />
-    <FlightLogEntry
-      v-else-if="action === 'log'"
-      :reservation-id="reservationId"
-      @saved="emit('changed')"
+  <p v-if="notificationFailed" role="alert" class="text-sm text-amber-800">
+    Ta saisie est enregistrée. L’envoi du mail au responsable a échoué.
+  </p>
+  <div v-if="action" class="text-sm" @click.stop>
+    <ReservationFlightModal
+      v-if="action === 'close' || action === 'log'"
+      :participant="action === 'log'"
+      :reservation-id="reservation.id"
+      @saved="onSaved"
     />
     <template v-else>
       <button
@@ -16,7 +15,7 @@
         aria-haspopup="dialog"
         :disabled="busy"
         :aria-busy="busy"
-        class="inline-flex items-center gap-1.5 rounded px-2 py-1 font-medium text-secondary-700 hover:bg-gray-100"
+        class="inline-flex items-center gap-1.5 rounded px-2 py-1 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-slate-600"
         @click="preview"
       >
         <IconUser class="h-4 w-4" aria-hidden="true" /> Déclarer ma participation
@@ -67,18 +66,14 @@
 import {
   MAX_RESERVATION_PILOTS,
   reservationCostShare,
+  ReservationWishStatusDto,
+  type PackReservationsDto,
   type ReservationParticipationDto,
 } from 'shared';
 
 import { hasReservationDayStarted } from '~/composables/useDateHelpers';
 
-const props = defineProps<{
-  reservationId: string;
-  day: string;
-  holderId?: string | null;
-  participantIds: string[];
-  confirmed: boolean;
-}>();
+const props = defineProps<{ reservation: PackReservationsDto['reservations'][number] }>();
 const emit = defineEmits<{ changed: [] }>();
 const { userData } = useUser();
 const { callApi } = useApi();
@@ -88,13 +83,30 @@ const busy = ref(false);
 const error = ref('');
 const details = ref<ReservationParticipationDto | null>(null);
 
+const savedBy = ref<string>();
+const notificationFailed = ref(false);
 const action = computed(() => {
   const pilot = userData.value?.id;
-  if (!pilot || !props.holderId || !hasReservationDayStarted(props.day)) return;
-  if (pilot === props.holderId) return props.confirmed ? 'close' : undefined;
-  if (props.participantIds.includes(pilot)) return 'log';
-  if (props.participantIds.length < MAX_RESERVATION_PILOTS - 1) return 'claim';
+  const { startingDate, status, userId, participantIds, flightLogs } = props.reservation;
+  if (
+    savedBy.value === pilot ||
+    !pilot ||
+    !userId ||
+    !hasReservationDayStarted(startingDate) ||
+    status === ReservationWishStatusDto.CANCELLED
+  )
+    return;
+  if (pilot === userId) return status === ReservationWishStatusDto.CONFIRMED ? 'close' : undefined;
+  if (participantIds.includes(pilot))
+    return flightLogs.some((log) => log.pilotId === pilot) ? undefined : 'log';
+  if (participantIds.length < MAX_RESERVATION_PILOTS - 1) return 'claim';
 });
+
+function onSaved(failed: boolean) {
+  savedBy.value = userData.value?.id;
+  notificationFailed.value = failed;
+  emit('changed');
+}
 
 async function preview() {
   if (busy.value) return;
@@ -102,7 +114,7 @@ async function preview() {
   error.value = '';
   try {
     const current = await callApi<ReservationParticipationDto>(
-      `/reservations/${props.reservationId}/participation`,
+      `/reservations/${props.reservation.id}/participation`,
     );
     if (
       current.pilotIds.includes(userData.value?.id ?? '') ||
@@ -126,7 +138,7 @@ async function claim() {
   busy.value = true;
   error.value = '';
   try {
-    await callApi(`/reservations/${props.reservationId}/participation/me`, { method: 'PUT' });
+    await callApi(`/reservations/${props.reservation.id}/participation/me`, { method: 'PUT' });
     dialog.value?.close();
     emit('changed');
   } catch (err) {

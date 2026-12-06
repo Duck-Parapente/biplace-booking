@@ -7,6 +7,7 @@ import { EVENT_EMITTER } from '@libs/events/domain/event-emitter.di-tokens';
 import { EventEmitterPort } from '@libs/events/domain/event-emitter.port';
 import { PackSummary } from '@libs/types/accross-modules';
 import { ReservationRepositoryPort } from '@modules/reservation/domain/ports/reservation.repository.port';
+import { flightDayCost } from '@modules/reservation/domain/reservation-cost.helper';
 import { ReservationEntity } from '@modules/reservation/domain/reservation.entity';
 import { CannotCancelReservationException } from '@modules/reservation/domain/reservation.exceptions';
 import {
@@ -132,9 +133,6 @@ export class ReservationRepository implements ReservationRepositoryPort {
   ): Promise<PlanningReservationDto[]> {
     const reservations = await prisma.reservation.findMany({
       where: this.buildMatchingConfirmedAndClosedReservationsFilter(startDate, endDate),
-      include: {
-        participants: orderedParticipants,
-      },
     });
 
     return reservations.map((record) => {
@@ -142,7 +140,6 @@ export class ReservationRepository implements ReservationRepositoryPort {
       return {
         id: entity.id,
         isCancelable: entity.isCancelable(),
-        participantIds: record.participants.map((p) => p.userId),
         packId: entity.packId,
         status: mapStatus(entity.status),
         userId: entity.userId,
@@ -230,6 +227,7 @@ export class ReservationRepository implements ReservationRepositoryPort {
           reservation.automaticCost !== null
             ? new Integer({ value: reservation.automaticCost })
             : null,
+        sharedCost: reservation.participants.length ? flightDayCost(reservation) : undefined,
         participantIds: reservation.participants.map((p) => p.userId),
         flightLogs: reservation.flightLogs.map((log) => ({
           id: log.id,
