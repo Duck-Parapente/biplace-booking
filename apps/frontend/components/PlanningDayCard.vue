@@ -91,25 +91,13 @@
           <p v-for="id in pack.reservation.participantIds" :key="id" class="text-sm text-gray-700">
             <UserContactDetails :user-id="id">{{ getUserName(id) }}</UserContactDetails>
           </p>
-          <ReservationFlightDay
-            v-if="pack.reservation.userId && flightDayStarted"
+          <ReservationDayActions
             :reservation-id="pack.reservation.id"
-            :claimable="
-              currentUser?.id !== pack.reservation.userId &&
-              !pack.reservation.participantIds.includes(currentUser?.id ?? '') &&
-              pack.reservation.participantIds.length < MAX_RESERVATION_PILOTS - 1
-            "
-            @claimed="emit('reservation-changed')"
-          />
-          <CloseReservationModal
-            v-if="
-              pack.reservation.isCancelable &&
-              flightDayStarted &&
-              (currentUser?.id === pack.reservation.userId ||
-                isPackManagedByCurrentUser(pack.packId))
-            "
-            :reservation-id="pack.reservation.id"
-            @closed="emit('reservation-changed')"
+            :day="day.date"
+            :holder-id="pack.reservation.userId"
+            :participant-ids="pack.reservation.participantIds"
+            :confirmed="pack.reservation.isCancelable"
+            @changed="emit('reservation-changed')"
           />
         </div>
 
@@ -123,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { MAX_RESERVATION_PILOTS, type PackPlanningDto, type PlanningDayDto } from 'shared';
+import type { PackPlanningDto, PlanningDayDto } from 'shared';
 
 import IconCheck from '~/components/icons/IconCheck.vue';
 import IconClock from '~/components/icons/IconClock.vue';
@@ -165,7 +153,7 @@ const dayBackground = computed(() => {
 
 const canCancelReservation = (pack: PackPlanningDto): boolean => {
   if (!pack.reservation) return false;
-  if (!pack.reservation.isCancelable) return false;
+  if (!pack.reservation.isCancelable || flightDayStarted.value) return false;
 
   const isAfterNow = new Date(props.day.date) > new Date();
 

@@ -344,6 +344,7 @@ describe('Pack archiving across reservation use cases', () => {
           status: ReservationStatus.CLOSED,
           manualCost: null,
           automaticCost: new Integer({ value: 24 }),
+          participantIds: [],
           flightLogs: [],
         },
       ],
