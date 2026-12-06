@@ -106,6 +106,7 @@ const {
   retryPlanning,
   previousWeek,
   nextWeek,
+  openPlanning,
   goToToday,
   handleHistoryKey,
   handleWheel,
@@ -132,7 +133,7 @@ watch(packs, (available, previous) => {
 });
 
 onMounted(async () => {
-  await Promise.all([goToToday(), getUsers(), getUser(), getPacks()]);
+  await Promise.all([openPlanning(), getUsers(), getUser(), getPacks()]);
 });
 
 const showCreateReservationModal = ref(false);
