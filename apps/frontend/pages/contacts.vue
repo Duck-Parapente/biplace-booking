@@ -48,8 +48,15 @@
           <div
             v-for="user in filteredUsers"
             :key="user.id"
-            class="group bg-white rounded-lg shadow-sm border border-gray-200 hover:shadow-lg hover:border-primary-300 transition-all duration-200 overflow-hidden"
-            :class="{ 'cursor-pointer': isAdmin }"
+            :id="`contact-${user.id}`"
+            tabindex="-1"
+            class="group rounded-lg shadow-sm border hover:shadow-lg hover:border-primary-300 transition-all duration-200 overflow-hidden"
+            :class="[
+              route.hash === `#contact-${user.id}`
+                ? 'border-secondary-600 bg-secondary-100'
+                : 'border-gray-200 bg-white',
+              { 'cursor-pointer': isAdmin },
+            ]"
             @click="isAdmin ? openEditModal(user) : null"
           >
             <div class="p-3">
@@ -64,7 +71,10 @@
                       {{ user.email }}
                     </template>
                   </h3>
-                  <p v-if="user.address || user.city" class="text-sm text-gray-500 mt-0.5 truncate">
+                  <p
+                    v-if="user.address || user.city"
+                    class="text-sm text-gray-500 mt-0.5 break-words"
+                  >
                     📍 {{ [user.address, user.city].filter(Boolean).join(', ') }}
                   </p>
 
@@ -145,6 +155,7 @@ definePageMeta({
   pageTitle: 'Contacts',
 });
 
+const route = useRoute();
 const { getUsers } = useUser();
 const { isAdmin } = useAuth();
 
@@ -173,6 +184,13 @@ const filteredUsers = computed(() => {
       .join(' ')
       .includes(query);
   });
+});
+
+watchPostEffect(() => {
+  if (loading.value || !route.hash.startsWith('#contact-')) return;
+  const card = document.getElementById(route.hash.slice(1));
+  card?.focus({ preventScroll: true });
+  card?.scrollIntoView({ block: 'nearest' });
 });
 
 const { getDisplay: userStatus } = useUserStatus();
