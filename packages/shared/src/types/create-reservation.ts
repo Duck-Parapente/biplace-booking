@@ -67,6 +67,14 @@ export class FlightLogInputDto {
   @Min(0)
   @Max(2147483647)
   flightsCount!: number;
+
+  @IsOptional()
+  @IsString()
+  packNote?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  shouldWarnPackOwner?: boolean;
 }
 
 export class CloseReservationDto {

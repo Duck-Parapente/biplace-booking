@@ -9,6 +9,7 @@ export interface ReservationNotificationPort {
     userId?: UUID,
   ): Promise<void>;
   notifyReservationCancelled(reservationId: UUID, userId?: UUID): Promise<void>;
+  notifyPackOwnerOfFlightLog(logId: string): Promise<void>;
   notifyReservationClosed(
     reservationId: UUID,
     flightLog: FlightLogProps,
