@@ -1,3 +1,4 @@
+import { getCurrentScores } from '@libs/database/helpers/current-scores';
 import { prisma } from '@libs/database/prisma/prisma';
 import { DateValueObject } from '@libs/ddd/date.value-object';
 import { Integer } from '@libs/ddd/integer.value-object';
@@ -208,10 +209,11 @@ export class ReservationWishRepository implements ReservationWishRepositoryPort 
           include: { pack: true },
           orderBy: { order: 'asc' },
         },
-        user: true,
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
       },
     });
 
+    const scores = await getCurrentScores(reservationWishes.map((wish) => wish.userId));
     return reservationWishes.map(({ id: uuid, packChoices, createdAt, publicComment, user }) => ({
       id: new UUID({ uuid }),
       packChoices: packChoices.map(({ pack, order }) => ({
@@ -225,7 +227,7 @@ export class ReservationWishRepository implements ReservationWishRepositoryPort 
         id: new UUID({ uuid: user.id }),
         nickname:
           user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email,
-        currentScore: user.currentScore,
+        currentScore: scores.get(user.id) ?? 0,
       },
     }));
   }
