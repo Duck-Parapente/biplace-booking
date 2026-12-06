@@ -24,14 +24,14 @@
               v-else-if="event.type === 'manual'"
               class="flex items-center gap-1 text-xs text-gray-400"
             >
-              <span>Mise à jour manuelle des points:</span>
+              <span>Coût total fixé manuellement</span>
               <CostDisplay :cost="event.cost" />
             </div>
             <div
               v-else-if="event.type === 'automatic'"
               class="flex items-center gap-1 text-xs text-gray-400"
             >
-              <span>Mise à jour automatique des points:</span>
+              <span>Coût total calculé</span>
               <CostDisplay :cost="event.cost" />
             </div>
           </div>

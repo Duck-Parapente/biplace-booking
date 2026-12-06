@@ -9,6 +9,17 @@ function toDate(date: Date | string): Date {
   return typeof date === 'string' ? new Date(date) : date;
 }
 
+/** Reservation dates are calendar days encoded at midnight UTC. */
+export function hasReservationDayStarted(day: string): boolean {
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Paris',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  return day.slice(0, 10) <= today;
+}
+
 /**
  * Format a date to a long French format with separate parts
  * Returns an object with day, month, and weekday
