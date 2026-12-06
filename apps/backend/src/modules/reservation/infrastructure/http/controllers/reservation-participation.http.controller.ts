@@ -1,0 +1,53 @@
+import { JwtAuthGuard } from '@libs/guards/jwt-auth.guard';
+import { AuthenticatedUser } from '@libs/guards/jwt.strategy';
+import { MaintenanceModeGuard } from '@libs/guards/maintenance-mode.guard';
+import { Roles } from '@libs/guards/roles.decorator';
+import { RolesGuard } from '@libs/guards/roles.guard';
+import { FlightLogRepositoryPort } from '@modules/reservation/domain/ports/flight-log.repository.port';
+import { FLIGHT_LOG_REPOSITORY } from '@modules/reservation/reservation.di-tokens';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Put,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
+import { FlightLogInputDto, UserRoles } from 'shared';
+
+@Controller('reservations/:id')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRoles.USER)
+export class ReservationParticipationHttpController {
+  constructor(@Inject(FLIGHT_LOG_REPOSITORY) private readonly logs: FlightLogRepositoryPort) {}
+
+  @Get('participation')
+  details(@Param('id', ParseUUIDPipe) id: string) {
+    return this.logs.getParticipation(id);
+  }
+
+  @Put('participation/me')
+  @UseGuards(MaintenanceModeGuard)
+  async claim(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() { user }: { user: AuthenticatedUser },
+  ) {
+    await this.logs.claim(id, user.id.uuid);
+    return { saved: true };
+  }
+
+  @Put('flight-logs/:logId')
+  @UseGuards(MaintenanceModeGuard)
+  async saveLog(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('logId', ParseUUIDPipe) logId: string,
+    @Request() { user }: { user: AuthenticatedUser },
+    @Body() log: FlightLogInputDto,
+  ) {
+    await this.logs.saveLog(id, user.id.uuid, logId, log);
+    return { saved: true };
+  }
+}

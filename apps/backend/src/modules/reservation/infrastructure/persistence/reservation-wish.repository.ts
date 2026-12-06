@@ -1,4 +1,4 @@
-import { getCurrentScores } from '@libs/database/helpers/current-scores';
+import { getCurrentScores, orderedParticipants } from '@libs/database/helpers/current-scores';
 import { prisma } from '@libs/database/prisma/prisma';
 import { DateValueObject } from '@libs/ddd/date.value-object';
 import { Integer } from '@libs/ddd/integer.value-object';
@@ -18,6 +18,7 @@ import {
 import { ReservationWishStatus as DomainReservationWishStatus } from '@modules/reservation/domain/reservation-wish.types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ReservationWish, ReservationWishStatus } from '@prisma/client';
+import { reservationCostShare } from 'shared';
 
 import { ReservationWishWithHistory } from '../../domain/reservation-wish.read-models';
 
@@ -140,10 +141,13 @@ export class ReservationWishRepository implements ReservationWishRepositoryPort 
   async findAllWithHistoryForUser(userId: UUID): Promise<ReservationWishWithHistory[]> {
     const records = await prisma.reservationWish.findMany({
       where: {
-        userId: userId.uuid,
+        OR: [
+          { userId: userId.uuid },
+          { reservation: { participants: { some: { userId: userId.uuid } } } },
+        ],
       },
       include: {
-        reservation: true,
+        reservation: { include: { participants: orderedParticipants } },
         packChoices: {
           include: { pack: true },
           orderBy: { order: 'asc' },
@@ -192,7 +196,17 @@ export class ReservationWishRepository implements ReservationWishRepositoryPort 
           })()
         : null;
 
-      return new ReservationWishWithHistory(wishHistory, reservationHistory);
+      const pilots = [
+        record.userId,
+        ...(record.reservation?.participants.map((p) => p.userId) ?? []),
+      ];
+      const total = record.reservation?.manualCost ?? record.reservation?.automaticCost ?? 0;
+      return new ReservationWishWithHistory(
+        wishHistory,
+        reservationHistory,
+        record.userId !== userId.uuid,
+        reservationCostShare(total, pilots.length, pilots.indexOf(userId.uuid)),
+      );
     });
   }
 

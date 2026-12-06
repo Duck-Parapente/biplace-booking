@@ -1,6 +1,7 @@
 import { DateValueObject } from '@libs/ddd/date.value-object';
 import { Integer } from '@libs/ddd/integer.value-object';
 import { UUID, UuidProps } from '@libs/ddd/uuid.value-object';
+import type { PilotFlightLogDto } from 'shared';
 
 interface BaseReservationProps {
   packId: UUID;
@@ -22,6 +23,7 @@ export type ReservationProps = BaseReservationProps & {
 export type PlanningReservationDto = BaseReservationProps & {
   id: UUID;
   isCancelable: boolean;
+  participantIds: string[];
 };
 
 export interface PlanningPackData {
@@ -57,7 +59,7 @@ interface PackReservation {
   manualCost: Integer | null;
   automaticCost: Integer | null;
   userId?: UUID;
-  flightLog?: FlightLogProps;
+  flightLogs: PilotFlightLogDto[];
 }
 
 export type PackReservationsWithDetails = {

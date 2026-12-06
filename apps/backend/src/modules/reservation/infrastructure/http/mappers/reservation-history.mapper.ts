@@ -57,7 +57,7 @@ export function mapReservationWishWithHistoryToDto(
   return {
     id: wish.id.uuid,
     createdAt: wish.createdAt.value.toISOString(),
-    isCancelable: wish.isCancelable(),
+    isCancelable: !wishWithHistory.isParticipant && wish.isCancelable(),
     startingDate: wish.startingDate.value.toISOString(),
     endingDate: wish.endingDate.value.toISOString(),
     packChoices: wish.packChoices.map((packChoice) => packChoice.uuid),
@@ -66,12 +66,11 @@ export function mapReservationWishWithHistoryToDto(
       ? {
           id: reservationHistory.reservation.id.uuid,
           packId: reservationHistory.reservation.packId.uuid,
-          isCancelable: reservationHistory.reservation.isCancelable(),
-          isClosable: reservationHistory.reservation.isClosable(),
-          cost:
-            reservationHistory.reservation.manualCost?.value ??
-            reservationHistory.reservation.automaticCost?.value ??
-            0,
+          isParticipant: wishWithHistory.isParticipant,
+          isCancelable:
+            !wishWithHistory.isParticipant && reservationHistory.reservation.isCancelable(),
+          isClosable: !wishWithHistory.isParticipant && reservationHistory.reservation.isClosable(),
+          cost: wishWithHistory.personalCost,
         }
       : null,
     statusUpdates: [

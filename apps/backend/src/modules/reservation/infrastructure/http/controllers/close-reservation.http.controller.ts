@@ -1,4 +1,3 @@
-import { Integer } from '@libs/ddd/integer.value-object';
 import { UUID } from '@libs/ddd/uuid.value-object';
 import { JwtAuthGuard } from '@libs/guards/jwt-auth.guard';
 import { AuthenticatedUser } from '@libs/guards/jwt.strategy';
@@ -64,13 +63,16 @@ export class CloseReservationHttpController {
       roles,
     );
 
+    if ((flightTimeMinutes == null) !== (flightsCount == null)) {
+      throw new BadRequestException('Renseigne à la fois la durée et le nombre de vols.');
+    }
     const command = new CloseReservationCommand({
       reservation,
-      flightLog: {
-        flightTimeMinutes: new Integer({ value: flightTimeMinutes }),
-        flightsCount: new Integer({ value: flightsCount }),
-        shouldWarnPackOwner,
-      },
+      lastLog:
+        flightTimeMinutes != null && flightsCount != null
+          ? { flightTimeMinutes, flightsCount }
+          : undefined,
+      shouldWarnPackOwner,
       packNote,
       metadata: {
         userId,

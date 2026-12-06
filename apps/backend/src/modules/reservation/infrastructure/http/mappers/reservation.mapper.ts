@@ -29,6 +29,7 @@ export function mapPlanningDataToDto(planningData: PlanningData[]): PlanningDayD
         ? {
             id: reservation.id.uuid,
             userId: reservation.userId?.uuid,
+            participantIds: reservation.participantIds,
             publicComment: reservation.publicComment || null,
             isCancelable: reservation.isCancelable,
           }
@@ -57,11 +58,17 @@ export function mapPackReservationsToDto({
       status: mapReservationStatusToWishStatus(reservation.status),
       manualCost: reservation.manualCost?.value ?? null,
       automaticCost: reservation.automaticCost?.value ?? null,
-      flightLog: reservation.flightLog
+      flightLogs: reservation.flightLogs,
+      // Older clients display a single daily total.
+      flightLog: reservation.flightLogs.length
         ? {
-            flightTimeMinutes: reservation.flightLog.flightTimeMinutes.value,
-            flightsCount: reservation.flightLog.flightsCount.value,
-            publicComment: reservation.flightLog.publicComment ?? null,
+            flightTimeMinutes: reservation.flightLogs.reduce(
+              (sum, log) => sum + log.flightTimeMinutes,
+              0,
+            ),
+            flightsCount: reservation.flightLogs.reduce((sum, log) => sum + log.flightsCount, 0),
+            publicComment:
+              reservation.flightLogs.length === 1 ? reservation.flightLogs[0].publicComment : null,
           }
         : null,
     })),
