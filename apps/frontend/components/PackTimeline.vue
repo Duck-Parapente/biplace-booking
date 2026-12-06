@@ -136,8 +136,7 @@
                 </div>
               </div>
               <p v-if="canSeeShares(item.data)" class="text-xs leading-relaxed text-gray-600">
-                {{ item.data.sharedCost?.estimated ? 'Partage estimé' : 'Partage' }} des Coins ·
-                {{ formatShares(item.data) }}
+                Partage des Coins · {{ formatShares(item.data) }}
               </p>
               <ReservationDayActions
                 :reservation="item.data"
