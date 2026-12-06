@@ -40,6 +40,7 @@ const isUnread = (entry: NewsFeedEntry) =>
   entry.requiresAcknowledgement ? !!entry.acknowledgementId : entry.version > previousLastSeen;
 
 definePageMeta({
+  middleware: 'auth',
   pageTitle: 'Nouveautés',
 });
 
