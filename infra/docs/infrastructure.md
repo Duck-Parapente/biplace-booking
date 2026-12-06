@@ -23,6 +23,11 @@ Pour déployer un environnement, tu peux lancer `pnpm deploy:(staging|prod)` dep
 - La dézipper
 - Relancer les conteneurs qui sont up (caddy+db+backend)
 
+La dernière ligne affiche la durée totale, de la vérification Git locale à la fin du
+redémarrage distant. En cas d’échec ou avec `SKIP_SCP=1`, elle indique le temps écoulé
+jusqu’à l’arrêt du script. Si `pigz` est installé sur le poste, le script compresse
+l’image sur plusieurs cœurs. Sinon, il utilise `gzip`.
+
 ### Déployer en partage de connexion
 
 Si le build réussit mais que le transfert reste sur `stalled` puis échoue avec
