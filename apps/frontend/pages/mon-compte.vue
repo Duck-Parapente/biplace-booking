@@ -89,7 +89,7 @@
 
           <div>
             <label for="currentScore" class="block text-sm font-medium text-secondary-600 mb-1">
-              Coins (365 jours glissants)
+              Coins (12 derniers mois)
             </label>
             <input
               id="currentScore"
