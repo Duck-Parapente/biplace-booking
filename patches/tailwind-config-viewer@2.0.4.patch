@@ -1,0 +1,19 @@
+diff --git a/cli/export.js b/cli/export.js
+--- a/cli/export.js
++++ b/cli/export.js
+@@ -1,5 +1,4 @@
+ const fs = require('fs-extra')
+ const path = require('path')
+ const crypto = require('crypto')
+-const replace = require('replace-in-file')
+ const { resolveConfigToJson } = require('../lib/tailwindConfigUtils')
+@@ -20,6 +19,4 @@
+-  replace.sync({
+-    files: `${outputDir}/index.html`,
+-    from: 'config.json',
+-    to: configFileName
+-  })
++  const indexPath = path.join(outputDir, 'index.html')
++  const html = fs.readFileSync(indexPath, 'utf8')
++  fs.writeFileSync(indexPath, html.replace('config.json', configFileName))
+ }
