@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 
+import { NEWS } from '@libs/config/news';
 import { NewsAcknowledgementRepositoryPort } from '@modules/user/domain/ports/news-acknowledgement.repository.port';
 import { ConflictException, Injectable } from '@nestjs/common';
-import { NEWS, PendingNewsEntry } from 'shared';
+import type { NewsFeedEntry, PendingNewsEntry } from 'shared';
 
 @Injectable()
 export class NewsAcknowledgementService {
@@ -26,14 +27,21 @@ export class NewsAcknowledgementService {
     }));
   }
 
-  async pending(userId: string): Promise<PendingNewsEntry[]> {
-    const required = this.requiredFor(userId);
-    if (!required.length) return [];
+  async feed(userId?: string): Promise<NewsFeedEntry[]> {
+    if (!userId) return NEWS;
 
-    const recorded = await this.repository.findRecordedIds(
-      required.map((entry) => entry.acknowledgementId),
+    const required = this.requiredFor(userId);
+    if (!required.length) return NEWS;
+
+    const recorded = new Set(
+      await this.repository.findRecordedIds(required.map((entry) => entry.acknowledgementId)),
     );
-    return required.filter((entry) => !recorded.includes(entry.acknowledgementId));
+    const pending = new Map(
+      required
+        .filter((entry) => !recorded.has(entry.acknowledgementId))
+        .map((entry) => [entry.version, entry]),
+    );
+    return NEWS.map((entry) => pending.get(entry.version) ?? entry);
   }
 
   async acknowledge(userId: string, id: string): Promise<void> {
