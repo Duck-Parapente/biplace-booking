@@ -2,6 +2,14 @@ import type { NewsEntry } from 'shared';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: 6,
+    date: '2026-12-06',
+    title: 'Test staging — confirmation de lecture',
+    content:
+      'Cette annonce sert à tester la lecture obligatoire sur staging. Clique sur <strong>OK</strong> pour enregistrer ta confirmation avec ton compte.',
+    requiresAcknowledgement: true,
+  },
+  {
     version: 5,
     date: '2026-10-22',
     title: 'Contacter un pilote depuis le carnet de vol',
