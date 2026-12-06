@@ -191,6 +191,7 @@ export class ReservationRepository implements ReservationRepositoryPort {
           packId: packId.uuid,
         },
         include: {
+          participants: orderedParticipants,
           flightLogs: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
         },
         orderBy: {
@@ -229,6 +230,7 @@ export class ReservationRepository implements ReservationRepositoryPort {
           reservation.automaticCost !== null
             ? new Integer({ value: reservation.automaticCost })
             : null,
+        participantIds: reservation.participants.map((p) => p.userId),
         flightLogs: reservation.flightLogs.map((log) => ({
           id: log.id,
           pilotId: log.pilotId,

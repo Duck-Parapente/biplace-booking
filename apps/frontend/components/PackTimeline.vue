@@ -114,6 +114,19 @@
                 </template>
               </div>
 
+              <ReservationDayActions
+                v-if="
+                  item.data.status !== ReservationWishStatusDto.CANCELLED &&
+                  item.data.participantIds
+                "
+                :reservation-id="item.id"
+                :day="item.data.startingDate"
+                :holder-id="item.data.userId"
+                :participant-ids="item.data.participantIds"
+                :confirmed="item.data.status === ReservationWishStatusDto.CONFIRMED"
+                @changed="emit('reservation-changed')"
+              />
+
               <div
                 v-for="log in item.data.flightLogs"
                 :key="log.id"
@@ -160,6 +173,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'reservation-click': [reservation: ReservationItem];
+  'reservation-changed': [];
   'note-edit': [note: PackNoteDto];
 }>();
 

@@ -46,10 +46,11 @@
     <div class="border-l-4 border-orange-500 pl-4 py-2">
       <h4 class="font-semibold text-gray-900 mb-1">🎯 Après la date de la réservation</h4>
       <p class="mb-3">
-        Si tu as partagé le biplace, ouvre la journée au planning et clique sur
-        <strong>J’ai participé</strong>. Jusqu’à trois pilotes, titulaire compris, peuvent partager
-        les Coins à parts égales. Chacun peut ajouter ou corriger ses saisies dans « Mes demandes »,
-        même après la clôture. Le titulaire ou le responsable du pack clôture la journée après les
+        Si tu as partagé le biplace, ouvre la journée dans le planning ou dans « Infos packs » et
+        clique sur
+        <strong>Déclarer ma participation</strong>. Jusqu’à trois pilotes, titulaire compris,
+        peuvent partager les Coins à parts égales. Chacun peut ajouter ou corriger ses saisies dans
+        « Mes demandes », même après la clôture. Le titulaire clôture la journée après les
         vérifications du matériel.
       </p>
       <p class="mb-3">

@@ -13,13 +13,9 @@
         </option>
       </select>
 
-      <PackInfoCard v-if="selectedPackId && !loading && !error && packData" :pack-data="packData" />
+      <PackInfoCard v-if="selectedPackId && packData" :pack-data="packData" />
 
-      <div v-if="loading" class="text-gray-500">
-        <p>Chargement...</p>
-      </div>
-
-      <div v-else-if="error" class="bg-red-50 text-red-700 p-3 rounded-lg">
+      <div v-if="error" class="bg-red-50 text-red-700 p-3 rounded-lg">
         <p><strong>Erreur:</strong> {{ error }}</p>
       </div>
 
@@ -28,11 +24,13 @@
       </div>
 
       <PackTimeline
-        v-else
-        :reservations="packData?.reservations ?? []"
+        v-else-if="packData"
+        :key="selectedPackId ?? undefined"
+        :reservations="packData.reservations"
         :notes="packNotes"
         :is-admin="isAdmin"
         @reservation-click="handleReservationClick"
+        @reservation-changed="refreshSelectedPack"
         @note-edit="handleNoteEdit"
       />
     </div>
@@ -88,7 +86,8 @@ const { isAdmin } = useAuth();
 const { value: selectedPackId } = useLocalStorage<string | null>('selectedPackId', null);
 const packData = ref<PackReservationsDto | null>(null);
 const packNotes = ref<PackNoteDto[]>([]);
-const loading = ref<boolean>(false);
+let reservationRequest = 0;
+let notesRequest = 0;
 const error = ref<string | null>(null);
 const editModalOpen = ref<boolean>(false);
 const noteModalOpen = ref<boolean>(false);
@@ -105,32 +104,38 @@ const packOptions = computed<AutocompleteOption[]>(() => {
 });
 
 const handlePackSelect = async (packId: string | null) => {
-  if (!packId) {
-    packData.value = null;
-    packNotes.value = [];
-    return;
-  }
-  await Promise.all([fetchPackReservations(packId), fetchPackNotes(packId)]);
+  ++reservationRequest;
+  ++notesRequest;
+  packData.value = null;
+  packNotes.value = [];
+  error.value = null;
+  if (packId) await refreshSelectedPack();
 };
 
+async function refreshSelectedPack() {
+  const packId = selectedPackId.value;
+  if (packId) await Promise.all([fetchPackReservations(packId), fetchPackNotes(packId)]);
+}
+
 const fetchPackReservations = async (packId: string) => {
+  const request = ++reservationRequest;
+  error.value = null;
   try {
-    loading.value = true;
-    error.value = null;
-    packData.value = await callApi<PackReservationsDto>(`/reservations/pack?packId=${packId}`);
+    const data = await callApi<PackReservationsDto>(`/reservations/pack?packId=${packId}`);
+    if (request === reservationRequest) packData.value = data;
   } catch (err) {
-    const errorMessage =
-      err instanceof Error ? err.message : 'Impossible de charger les réservations du pack';
-    error.value = errorMessage;
-    console.error('Failed to fetch pack reservations:', err);
-  } finally {
-    loading.value = false;
+    if (request === reservationRequest) {
+      error.value =
+        err instanceof Error ? err.message : 'Impossible de charger les réservations du pack';
+    }
   }
 };
 
 const fetchPackNotes = async (packId: string) => {
+  const request = ++notesRequest;
   try {
-    packNotes.value = await getPackNotes(packId);
+    const notes = await getPackNotes(packId);
+    if (request === notesRequest) packNotes.value = notes;
   } catch (err) {
     console.error('Failed to fetch pack notes:', err);
   }
@@ -182,11 +187,6 @@ const handleNoteUpdated = async () => {
 onMounted(async () => {
   await getPacks();
 
-  if (selectedPackId.value) {
-    await Promise.all([
-      fetchPackReservations(selectedPackId.value),
-      fetchPackNotes(selectedPackId.value),
-    ]);
-  }
+  await refreshSelectedPack();
 });
 </script>

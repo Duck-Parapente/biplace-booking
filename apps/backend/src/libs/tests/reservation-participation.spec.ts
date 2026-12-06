@@ -150,6 +150,10 @@ postgres('shared flight day on PostgreSQL', () => {
       reservation: { id, isParticipant: true, cost: 17, isClosable: false, isCancelable: false },
     });
     const packLogs = await reservations.findAllReservationsByPackId(pack);
+    expect(packLogs.packReservations.find((r) => r.id.uuid === id)?.participantIds).toEqual([
+      second,
+      latePilot,
+    ]);
     expect(packLogs.totalFlightsCount.value).toBe(5);
     expect(packLogs.totalFlightsMinutes.value).toBe(115);
     expect(packLogs.flightsMinutesSinceLastControlDate?.value).toBe(115);

@@ -58,6 +58,7 @@ export function mapPackReservationsToDto({
       status: mapReservationStatusToWishStatus(reservation.status),
       manualCost: reservation.manualCost?.value ?? null,
       automaticCost: reservation.automaticCost?.value ?? null,
+      participantIds: reservation.participantIds,
       flightLogs: reservation.flightLogs,
       // Older clients display a single daily total.
       flightLog: reservation.flightLogs.length

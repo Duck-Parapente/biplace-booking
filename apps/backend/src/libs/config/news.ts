@@ -6,7 +6,7 @@ export const NEWS: NewsEntry[] = [
     date: '2026-12-06',
     title: 'Partager un biplace dans la journée',
     content:
-      'Vous avez partagé un biplace ? Ouvrez la journée dans le planning et cliquez sur <strong>« J’ai participé »</strong>. Vous verrez votre part de Coins avant de confirmer. Vous pouvez vous déclarer dès le jour du vol, même après la clôture de la réservation.<br><br>Les Coins sont répartis à parts égales entre les pilotes déclarés, jusqu’à trois en comptant le titulaire. Pour une journée à 48 Coins, cela fait 24 Coins par pilote à deux, ou 16 à trois.<br><br>Dans « Mes demandes », ouvrez « Carnet de la journée » pour ajouter ou corriger vos propres saisies. Chaque pilote peut en faire plusieurs. Le titulaire ou le responsable du pack clôture la journée une seule fois.',
+      'Vous avez partagé un biplace ? Dans le planning ou dans « Infos packs », cliquez sur <strong>« Déclarer ma participation »</strong> pour la journée concernée. Vous verrez votre part de Coins avant de confirmer. Vous pouvez vous déclarer dès le jour du vol, même après la clôture de la réservation.<br><br>Les Coins sont répartis à parts égales entre les pilotes déclarés, jusqu’à trois en comptant le titulaire. Pour une journée à 48 Coins, cela fait 24 Coins par pilote à deux, ou 16 à trois.<br><br>Dans « Mes demandes », ouvrez « Carnet de la journée » pour ajouter ou corriger vos propres saisies. Une fois votre participation confirmée, le bouton « Ajouter une saisie » est aussi disponible dans le planning et dans « Infos packs ». Le titulaire clôture la réservation après les vérifications du matériel.',
   },
   {
     version: 5,

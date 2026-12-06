@@ -23,7 +23,7 @@
           </p>
           <p v-if="!summary.flightLogs.length">Aucun vol saisi.</p>
         </div>
-        <p v-else role="status">{{ summaryError || 'Chargement du carnet…' }}</p>
+        <p v-if="summaryError" role="alert" class="text-red-700">{{ summaryError }}</p>
         <p class="text-sm font-medium">Dernière saisie du titulaire (facultative)</p>
         <BaseInput
           id="flightTimeMinutes"
