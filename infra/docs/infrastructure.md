@@ -49,7 +49,7 @@ L'option nécessite un client `scp` qui accepte `-X nrequests` ; voir la
 
 ### Synchronisation du rôle Auth0 `MANAGER`
 
-En production, le backend utilise le rôle `rol_eIkxiAbUeANNczhn`. Il vérifie les rôles
+Le backend utilise le rôle `rol_eIkxiAbUeANNczhn`. Il vérifie les rôles
 du responsable à la création d’un pack et ceux des deux utilisateurs lors d’un transfert.
 Un pack archivé compte parmi les packs du responsable. Le backend enregistre le pack
 après confirmation des rôles par Auth0. En cas d’échec, la requête renvoie une erreur.
@@ -62,10 +62,8 @@ Le client du backend doit disposer des permissions de la Management API Auth0 po
 (`create:role_members`) et [retirer un rôle](https://auth0.com/docs/api/management/v2/users/delete-user-roles)
 (`delete:role_members`). Pour la lecture, Auth0 accepte aussi la combinaison `read:users` et `read:roles`.
 
-La production est
-le seul environnement activé par défaut car le tenant Auth0 est partagé avec staging.
-Pour utiliser un tenant de test dédié, définir `AUTH0_MANAGER_ROLE_ID` avec l’identifiant
-de son rôle `MANAGER` dans le fichier d’environnement du backend.
+Staging et production partagent le tenant Auth0. Un transfert dans l’un des deux
+environnements modifie le rôle du compte utilisé dans les deux.
 
 ## Crons spécifiques au projet
 

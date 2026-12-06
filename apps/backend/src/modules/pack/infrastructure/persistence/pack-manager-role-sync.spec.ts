@@ -2,7 +2,6 @@ import { prisma } from '@libs/database/prisma/prisma';
 import { UUID } from '@libs/ddd/uuid.value-object';
 import { PackEntity } from '@modules/pack/domain/pack.entity';
 import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 
 import { PackManagerRoleSync } from './pack-manager-role-sync';
 
@@ -14,11 +13,8 @@ describe('synchronous MANAGER role changes', () => {
   const newOwner = { id: pack.ownerId.uuid, externalAuthId: 'auth0|new', ownedPacks: [] };
   const oldOwner = { id: 'old', externalAuthId: 'auth0|old', ownedPacks: [{ id: pack.id.uuid }] };
   const tx = { $queryRaw: jest.fn(), user: { findMany: jest.fn() } };
-  const auth = { findOrCreate: jest.fn(), hasRole: jest.fn(), setRoleMembership: jest.fn() };
-  const sync = new PackManagerRoleSync(
-    new ConfigService({ AUTH0_MANAGER_ROLE_ID: 'manager' }),
-    auth,
-  );
+  const auth = { findOrCreate: jest.fn(), hasManagerRole: jest.fn(), setManagerRole: jest.fn() };
+  const sync = new PackManagerRoleSync(auth);
   const persist = jest.fn();
   const members = new Set<string>();
 
@@ -30,8 +26,8 @@ describe('synchronous MANAGER role changes', () => {
     tx.user.findMany.mockImplementation(({ where }) =>
       [oldOwner, newOwner].filter(({ id }) => where.id.in.includes(id)),
     );
-    auth.hasRole.mockImplementation((id) => Promise.resolve(members.has(id)));
-    auth.setRoleMembership.mockImplementation(async (id, _roleId, assigned) => {
+    auth.hasManagerRole.mockImplementation((id) => Promise.resolve(members.has(id)));
+    auth.setManagerRole.mockImplementation(async (id, assigned) => {
       if (assigned) members.add(id);
       else members.delete(id);
     });
@@ -56,21 +52,21 @@ describe('synchronous MANAGER role changes', () => {
     ]);
     await sync.save(pack, oldOwner.id, persist);
     expect(members.has(oldOwner.externalAuthId)).toBe(true);
-    expect(auth.setRoleMembership).toHaveBeenCalledTimes(1);
+    expect(auth.setManagerRole).toHaveBeenCalledTimes(1);
   });
 
   it.each([undefined, oldOwner.id])(
     'blocks the write if the role lookup fails (previous owner %s)',
     async (previous) => {
-      auth.hasRole.mockRejectedValue(new Error('Auth0 unavailable'));
+      auth.hasManagerRole.mockRejectedValue(new Error('Auth0 unavailable'));
       await expect(sync.save(pack, previous, persist)).rejects.toThrow(ServiceUnavailableException);
-      expect(auth.setRoleMembership).not.toHaveBeenCalled();
+      expect(auth.setManagerRole).not.toHaveBeenCalled();
       expect(persist).not.toHaveBeenCalled();
     },
   );
 
   it('restores both roles if Auth0 applies a revocation but its response is lost', async () => {
-    auth.setRoleMembership
+    auth.setManagerRole
       .mockImplementationOnce(async (id) => {
         members.add(id);
       })
@@ -92,26 +88,20 @@ describe('synchronous MANAGER role changes', () => {
     persist.mockRejectedValue(new Error('database write failed'));
     await expect(sync.save(pack, oldOwner.id, persist)).rejects.toThrow('database write failed');
     expect(members).toEqual(new Set([oldOwner.externalAuthId, newOwner.externalAuthId]));
-    expect(auth.setRoleMembership).not.toHaveBeenCalledWith(
-      newOwner.externalAuthId,
-      'manager',
-      false,
-    );
+    expect(auth.setManagerRole).not.toHaveBeenCalledWith(newOwner.externalAuthId, false);
   });
 
   it('rejects a stale transfer before contacting Auth0', async () => {
     tx.user.findMany.mockResolvedValue([newOwner, { ...oldOwner, ownedPacks: [] }]);
     await expect(sync.save(pack, oldOwner.id, persist)).rejects.toThrow(ConflictException);
-    expect(auth.hasRole).not.toHaveBeenCalled();
+    expect(auth.hasManagerRole).not.toHaveBeenCalled();
     expect(persist).not.toHaveBeenCalled();
   });
 
-  it('saves ordinary edits and staging packs without contacting Auth0', async () => {
+  it('saves ordinary edits without contacting Auth0', async () => {
     await sync.save(pack, newOwner.id, persist);
-    const staging = new PackManagerRoleSync(new ConfigService({ ENV: 'staging' }), auth);
-    await staging.save(pack, undefined, persist);
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(auth.hasRole).not.toHaveBeenCalled();
-    expect(persist).toHaveBeenCalledTimes(2);
+    expect(auth.hasManagerRole).not.toHaveBeenCalled();
+    expect(persist).toHaveBeenCalledTimes(1);
   });
 });

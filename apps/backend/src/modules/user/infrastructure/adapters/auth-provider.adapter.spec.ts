@@ -8,7 +8,7 @@ jest.mock('auth0', () => ({ ManagementClient: jest.fn() }));
 describe('pack manager role membership in Auth0', () => {
   const roles = { list: jest.fn(), assign: jest.fn(), delete: jest.fn() };
   const externalAuthId = 'auth0|pilot';
-  const roleId = 'rol_manager';
+  const managerRoleId = 'rol_eIkxiAbUeANNczhn';
   let adapter: AuthProviderAdapter;
 
   beforeEach(() => {
@@ -28,17 +28,21 @@ describe('pack manager role membership in Auth0', () => {
   it.each([true, false])('reads membership across role pages (present=%s)', async (present) => {
     roles.list.mockResolvedValue(
       (async function* () {
-        yield { id: 'rol_admin' };
-        if (present) yield { id: roleId };
+        yield { id: 'rol_KNl56Wx35gvKqHyL' };
+        if (present) yield { id: managerRoleId };
       })(),
     );
-    await expect(adapter.hasRole(externalAuthId, roleId)).resolves.toBe(present);
+    await expect(adapter.hasManagerRole(externalAuthId)).resolves.toBe(present);
     expect(roles.list).toHaveBeenCalledWith(externalAuthId, {}, expect.anything());
   });
 
-  it.each([true, false])('updates only the requested role (assigned=%s)', async (assigned) => {
-    await adapter.setRoleMembership(externalAuthId, roleId, assigned);
+  it.each([true, false])('updates only the MANAGER role (assigned=%s)', async (assigned) => {
+    await adapter.setManagerRole(externalAuthId, assigned);
     const write = assigned ? roles.assign : roles.delete;
-    expect(write).toHaveBeenCalledWith(externalAuthId, { roles: [roleId] }, expect.anything());
+    expect(write).toHaveBeenCalledWith(
+      externalAuthId,
+      { roles: [managerRoleId] },
+      expect.anything(),
+    );
   });
 });

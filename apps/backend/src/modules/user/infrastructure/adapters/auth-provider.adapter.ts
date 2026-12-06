@@ -7,6 +7,7 @@ import { ManagementClient } from 'auth0';
 import { AuthProviderPort } from '../../domain/ports/auth-provider.port';
 
 const USER_ROLE_ID = 'rol_KNl56Wx35gvKqHyL';
+const MANAGER_ROLE_ID = 'rol_eIkxiAbUeANNczhn';
 
 @Injectable()
 export class AuthProviderAdapter implements AuthProviderPort {
@@ -25,26 +26,22 @@ export class AuthProviderAdapter implements AuthProviderPort {
     });
   }
 
-  async hasRole(externalAuthId: string, roleId: string): Promise<boolean> {
+  async hasManagerRole(externalAuthId: string): Promise<boolean> {
     const options = { abortSignal: AbortSignal.timeout(10_000), maxRetries: 0 };
     const roles = await this.managementClient.users.roles.list(externalAuthId, {}, options);
     for await (const role of roles) {
-      if (role.id === roleId) return true;
+      if (role.id === MANAGER_ROLE_ID) return true;
     }
     return false;
   }
 
-  async setRoleMembership(
-    externalAuthId: string,
-    roleId: string,
-    assigned: boolean,
-  ): Promise<void> {
+  async setManagerRole(externalAuthId: string, assigned: boolean): Promise<void> {
     const roles = this.managementClient.users.roles;
     const options = { abortSignal: AbortSignal.timeout(10_000), maxRetries: 0 };
     if (assigned) {
-      await roles.assign(externalAuthId, { roles: [roleId] }, options);
+      await roles.assign(externalAuthId, { roles: [MANAGER_ROLE_ID] }, options);
     } else {
-      await roles.delete(externalAuthId, { roles: [roleId] }, options);
+      await roles.delete(externalAuthId, { roles: [MANAGER_ROLE_ID] }, options);
     }
   }
 
