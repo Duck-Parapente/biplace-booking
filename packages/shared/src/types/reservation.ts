@@ -179,6 +179,9 @@ class PackReservationDto {
   userId!: string | null;
 
   @IsArray()
+  participantIds!: string[];
+
+  @IsArray()
   flightLogs!: PilotFlightLogDto[];
 
   @IsOptional()

@@ -59,6 +59,7 @@ interface PackReservation {
   manualCost: Integer | null;
   automaticCost: Integer | null;
   userId?: UUID;
+  participantIds: string[];
   flightLogs: PilotFlightLogDto[];
 }
 
