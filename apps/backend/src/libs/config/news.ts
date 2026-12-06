@@ -2,6 +2,13 @@ import type { NewsEntry } from 'shared';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: 7,
+    date: '2026-12-06',
+    title: 'Partager un biplace dans la journée',
+    content:
+      'Vous avez partagé un biplace ? Ouvrez la journée dans le planning et cliquez sur <strong>« J’ai participé »</strong>. Vous verrez votre part de Coins avant de confirmer. Vous pouvez vous déclarer dès le jour du vol, même après la clôture de la réservation.<br><br>Les Coins sont répartis à parts égales entre les pilotes déclarés, jusqu’à trois en comptant le titulaire. Pour une journée à 48 Coins, cela fait 24 Coins par pilote à deux, ou 16 à trois.<br><br>Dans « Mes demandes », ouvrez « Carnet de la journée » pour ajouter ou corriger vos propres saisies. Chaque pilote peut en faire plusieurs. Le titulaire ou le responsable du pack clôture la journée une seule fois.',
+  },
+  {
     version: 5,
     date: '2026-10-22',
     title: 'Contacter un pilote depuis le carnet de vol',

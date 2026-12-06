@@ -52,6 +52,8 @@ const { reservationWishes, loading, error, getReservationWishes } = useReservati
 
 const { packs, activePacks, getPacks } = usePack();
 
+const { getUsers } = useUser();
+
 const selectedStatuses = ref<Set<ReservationWishStatusDto>>(
   new Set([ReservationWishStatusDto.PENDING, ReservationWishStatusDto.CONFIRMED]),
 );
@@ -96,5 +98,6 @@ const hasUnclosedOldReservation = computed(() => {
 onMounted(() => {
   getReservationWishes();
   getPacks();
+  getUsers();
 });
 </script>

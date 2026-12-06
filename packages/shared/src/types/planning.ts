@@ -18,6 +18,9 @@ export class PlanningReservationDto {
   @IsBoolean()
   isCancelable!: boolean;
 
+  @IsArray()
+  participantIds!: string[];
+
   @IsOptional()
   @IsString()
   userId?: string;

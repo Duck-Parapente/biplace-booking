@@ -55,7 +55,8 @@ describe('Pack archiving across reservation use cases', () => {
     updatePack = new UpdatePackService(packRepository);
     reservations = {
       create: jest.fn(),
-      update: jest.fn(),
+      cancel: jest.fn(),
+      updateManualCost: jest.fn(),
       existsByPackAndDate: jest.fn().mockResolvedValue(false),
       findAvailablePacks: jest.fn(),
       findConfirmedAndClosedReservationsByDateRange: jest.fn().mockResolvedValue([]),
@@ -124,6 +125,7 @@ describe('Pack archiving across reservation use cases', () => {
           startingDate: planningStart,
           endingDate: planningEnd,
           context: 'CLASSIC',
+          participantIds: [],
           isCancelable: true,
         },
       ]);
@@ -155,6 +157,7 @@ describe('Pack archiving across reservation use cases', () => {
             endingDate: planningEnd,
             context: 'CLASSIC',
             isCancelable: false,
+            participantIds: [],
           },
         ]);
         const planning = new GetPlanningService(
@@ -192,6 +195,7 @@ describe('Pack archiving across reservation use cases', () => {
             endingDate: startingDate.startOfDayInUTC(1),
             context: 'CLASSIC',
             isCancelable: false,
+            participantIds: [],
           })),
         );
         const planning = new GetPlanningService(
@@ -269,6 +273,7 @@ describe('Pack archiving across reservation use cases', () => {
         endingDate: pastEnd,
         context: 'CLASSIC',
         isCancelable: false,
+        participantIds: [],
       },
     ]);
     const planning = new GetPlanningService(
@@ -339,6 +344,7 @@ describe('Pack archiving across reservation use cases', () => {
           status: ReservationStatus.CLOSED,
           manualCost: null,
           automaticCost: new Integer({ value: 24 }),
+          flightLogs: [],
         },
       ],
       totalFlightsCount: new Integer({ value: 4 }),

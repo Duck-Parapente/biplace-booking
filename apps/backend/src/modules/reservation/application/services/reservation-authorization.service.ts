@@ -1,3 +1,4 @@
+import { DateValueObject } from '@libs/ddd/date.value-object';
 import { UUID } from '@libs/ddd/uuid.value-object';
 import { GetPacksService } from '@modules/pack/application/queries/get-packs/get-packs.service';
 import { ReservationEntity } from '@modules/reservation/domain/reservation.entity';
@@ -37,8 +38,8 @@ export class ReservationAuthorizationService {
       return;
     }
 
-    const isInThePast = startingDate.value < new Date();
-    if (reservationUserId && reservationUserId.equals(userId) && isInThePast) {
+    const dayStarted = startingDate.value <= DateValueObject.todayInParis().value;
+    if (reservationUserId && reservationUserId.equals(userId) && dayStarted) {
       return;
     }
 

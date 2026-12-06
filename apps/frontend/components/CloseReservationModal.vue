@@ -1,7 +1,6 @@
 <template>
   <button
-    v-if="canClose"
-    @click="showModal = true"
+    @click="openModal"
     class="w-full bg-yellow-50 hover:bg-yellow-100 border-t border-yellow-100 p-3 text-sm font-medium text-yellow-800 transition flex items-center justify-center gap-2"
   >
     <IconCheck class="w-4 h-4" />
@@ -13,14 +12,25 @@
     class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
     @click.self="closeModal"
   >
-    <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6">
       <h3 class="text-xl font-semibold mb-4 text-secondary-600">Clôturer la réservation</h3>
       <form @submit.prevent="handleSubmit" class="space-y-4">
+        <div v-if="summary" class="rounded bg-gray-50 p-3 text-sm">
+          <h4 class="font-semibold">Vols déjà saisis</h4>
+          <p v-for="row in pilotTotals" :key="row.id ?? 'unknown'">
+            {{ row.id ? getUserName(row.id) : 'Pilote inconnu' }} · {{ row.count }} vol(s) ·
+            {{ row.minutes }} min
+          </p>
+          <p v-if="!summary.flightLogs.length">Aucun vol saisi.</p>
+        </div>
+        <p v-else role="status">{{ summaryError || 'Chargement du carnet…' }}</p>
+        <p class="text-sm font-medium">Dernière saisie du titulaire (facultative)</p>
         <BaseInput
           id="flightTimeMinutes"
           v-model.number="form.flightTimeMinutes"
-          label="Temps total de vol ou de gonflage (minutes)"
+          label="Minutes supplémentaires de vol ou de gonflage"
           type="number"
+          min="0"
           required
           placeholder="Ex: 30"
         />
@@ -122,7 +132,9 @@
         <div class="flex gap-3 pt-2">
           <button
             type="submit"
-            :disabled="closing || closeSuccess || !isChecklistComplete || !!flightTimeError"
+            :disabled="
+              !summary || closing || closeSuccess || !isChecklistComplete || !!flightTimeError
+            "
             class="flex-1 bg-secondary-600 text-white hover:bg-secondary-700 transition text-sm px-4 py-2 rounded disabled:opacity-50"
           >
             {{ closing ? 'Clôture...' : 'Clôturer' }}
@@ -142,14 +154,26 @@
 </template>
 
 <script setup lang="ts">
-import type { CloseReservationDto } from 'shared';
-import type { ReservationWishDto } from 'shared';
+import type { ReservationParticipationDto } from 'shared';
 
-interface Props {
-  wish: ReservationWishDto;
-}
+const props = defineProps<{ reservationId: string }>();
+const emit = defineEmits<{ closed: [] }>();
+const { callApi } = useApi();
+const { getUserName } = useUser();
+const summary = ref<ReservationParticipationDto | null>(null);
+const summaryError = ref('');
+const pilotTotals = computed(() => {
+  const totals = new Map<string | null, { id: string | null; count: number; minutes: number }>();
+  for (const id of summary.value?.pilotIds ?? []) totals.set(id, { id, count: 0, minutes: 0 });
+  for (const log of summary.value?.flightLogs ?? []) {
+    const row = totals.get(log.pilotId) ?? { id: log.pilotId, count: 0, minutes: 0 };
+    row.count += log.flightsCount;
+    row.minutes += log.flightTimeMinutes;
+    totals.set(log.pilotId, row);
+  }
+  return [...totals.values()];
+});
 
-const props = defineProps<Props>();
 const showModal = ref(false);
 
 const checklist = ref({
@@ -170,12 +194,7 @@ const flightTimeError = computed(() => {
   return null;
 });
 
-const canClose = computed(() => {
-  const isBeforeNow = new Date(props.wish.startingDate) < new Date();
-  return isBeforeNow && !!props.wish.reservation?.isClosable;
-});
-
-const form = ref<CloseReservationDto>({
+const form = ref({
   flightTimeMinutes: 0,
   flightsCount: 0,
   packNote: '',
@@ -203,16 +222,16 @@ const closeModal = () => {
 
 // Form submission
 const handleSubmit = async () => {
-  if (!props.wish.reservation) return;
-  if (flightTimeError.value) return;
-
-  try {
-    await closeReservation(props.wish.reservation.id, form.value);
-
-    setTimeout(() => {
-      closeModal();
-    }, 1000);
-  } catch {}
+  if (flightTimeError.value || closing.value) return;
+  const { flightTimeMinutes, flightsCount, ...checks } = form.value;
+  await closeReservation(props.reservationId, {
+    ...checks,
+    ...(flightTimeMinutes || flightsCount ? { flightTimeMinutes, flightsCount } : {}),
+  });
+  if (closeSuccess.value) {
+    closeModal();
+    emit('closed');
+  }
 };
 
 // Reset form when modal opens
@@ -234,13 +253,17 @@ const resetForm = () => {
   closing.value = false;
 };
 
-// Watch for modal open/close
-watch(
-  () => showModal.value,
-  async (isOpen) => {
-    if (isOpen) {
-      resetForm();
-    }
-  },
-);
+async function openModal() {
+  resetForm();
+  summary.value = null;
+  summaryError.value = '';
+  showModal.value = true;
+  try {
+    summary.value = await callApi<ReservationParticipationDto>(
+      `/reservations/${props.reservationId}/participation`,
+    );
+  } catch (err) {
+    summaryError.value = err instanceof Error ? err.message : 'Impossible de charger le carnet.';
+  }
+}
 </script>

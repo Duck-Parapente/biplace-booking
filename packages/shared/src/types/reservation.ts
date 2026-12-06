@@ -47,6 +47,9 @@ export class ReservationDto {
   @IsNotEmpty()
   @IsInt()
   cost!: number;
+
+  @IsBoolean()
+  isParticipant!: boolean;
 }
 
 export class ReservationWishStatusUpdateDto {
@@ -134,6 +137,18 @@ export class FlightLogDto {
   publicComment?: string | null;
 }
 
+export interface PilotFlightLogDto extends FlightLogDto {
+  id: string;
+  pilotId: string | null;
+}
+
+export interface ReservationParticipationDto {
+  pilotIds: string[];
+  totalCost: number;
+  estimated: boolean;
+  flightLogs: PilotFlightLogDto[];
+}
+
 class PackReservationDto {
   @IsUUID()
   @IsNotEmpty()
@@ -162,6 +177,9 @@ class PackReservationDto {
   @IsUUID()
   @IsOptional()
   userId!: string | null;
+
+  @IsArray()
+  flightLogs!: PilotFlightLogDto[];
 
   @IsOptional()
   flightLog!: FlightLogDto | null;

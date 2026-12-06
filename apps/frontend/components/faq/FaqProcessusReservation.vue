@@ -46,9 +46,11 @@
     <div class="border-l-4 border-orange-500 pl-4 py-2">
       <h4 class="font-semibold text-gray-900 mb-1">🎯 Après la date de la réservation</h4>
       <p class="mb-3">
-        Une fois ton vol effectué, tu dois <strong>clôturer ta réservation</strong> en renseignant
-        les informations dans ton carnet de vol. Cette clôture permettra de mettre à jour tes Coins
-        pour les prochaines réservations.
+        Si tu as partagé le biplace, ouvre la journée au planning et clique sur
+        <strong>J’ai participé</strong>. Jusqu’à trois pilotes, titulaire compris, peuvent partager
+        les Coins à parts égales. Chacun peut ajouter ou corriger ses saisies dans « Mes demandes »,
+        même après la clôture. Le titulaire ou le responsable du pack clôture la journée après les
+        vérifications du matériel.
       </p>
       <p class="mb-3">
         La clôture est <strong>obligatoire</strong> même si tu n'as pas volé. Tu ne pourras pas
