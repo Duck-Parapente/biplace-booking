@@ -27,9 +27,7 @@ export class NewsAcknowledgementService {
     }));
   }
 
-  async feed(userId?: string): Promise<NewsFeedEntry[]> {
-    if (!userId) return NEWS;
-
+  async feed(userId: string): Promise<NewsFeedEntry[]> {
     const required = this.requiredFor(userId);
     if (!required.length) return NEWS;
 
