@@ -17,7 +17,6 @@ export function usePlanningNavigation() {
   const failedRequests = reactive(new Map<string, () => Promise<void>>());
   const pendingEdges = reactive(new Map<PlanningEdge, number>());
   const isLoadingHistory = computed(() => pendingEdges.has('previous'));
-  let firstLoadedDate: Date | undefined;
   let navigationVersion = 0;
   let rangeVersion = 0;
   let jumping = false;
@@ -60,14 +59,14 @@ export function usePlanningNavigation() {
 
     try {
       if (resetRange || !dayCard(key)) {
+        const firstDay = shiftPlanningWeek(weekStart, -1);
         const lastDay = getWeekDays(shiftPlanningWeek(weekStart, 1)).sunday;
-        const loaded = await fetchWeeks(date, lastDay);
+        const loaded = await fetchWeeks(firstDay, lastDay);
         if (version !== navigationVersion) return;
         rangeVersion++;
         pendingEdges.clear();
         refreshing = false;
         failedRequests.clear();
-        firstLoadedDate = date;
         weeks.value = loaded;
         await nextTick();
       }
@@ -97,8 +96,7 @@ export function usePlanningNavigation() {
 
   function goToToday() {
     const today = new Date();
-    const resetRange =
-      !!firstLoadedDate && planningDateKey(firstLoadedDate) !== planningDateKey(today);
+    const resetRange = weeks.value.at(-1)?.key === planningDateKey(getMonday(today));
     return goToDate(today, resetRange);
   }
 
@@ -106,7 +104,7 @@ export function usePlanningNavigation() {
     onSwipeEnd(_, direction) {
       if (direction === 'left') nextWeek();
       if (direction === 'right') previousWeek();
-      if (direction === 'down' && isAtTop()) void extendPlanning('previous');
+      if (direction === 'down' && isAtTop()) void extendPlanning('previous', true);
     },
   });
 
@@ -116,19 +114,19 @@ export function usePlanningNavigation() {
 
   function handleWheel(event: WheelEvent) {
     if (!event.ctrlKey && -event.deltaY > Math.abs(event.deltaX) && isAtTop()) {
-      void extendPlanning('previous');
+      void extendPlanning('previous', true);
     }
   }
 
   function handleHistoryKey(event: KeyboardEvent) {
     if (['ArrowUp', 'PageUp', 'Home'].includes(event.key) && isAtTop()) {
       event.preventDefault();
-      void extendPlanning('previous');
+      void extendPlanning('previous', true);
     }
   }
 
-  async function extendPlanning(edge: PlanningEdge) {
-    const first = firstLoadedDate;
+  async function extendPlanning(edge: PlanningEdge, revealPreviousDay = false) {
+    const first = weeks.value[0];
     const last = weeks.value.at(-1);
     const version = rangeVersion;
     if (
@@ -143,24 +141,21 @@ export function usePlanningNavigation() {
     }
 
     const isHistory = edge === 'previous';
-    const start = isHistory
-      ? shiftPlanningWeek(getMonday(first), -1)
-      : shiftPlanningWeek(last.start, 1);
-    const previousDay = new Date(first);
-    previousDay.setDate(first.getDate() - 1);
+    const start = isHistory ? shiftPlanningWeek(first.start, -1) : shiftPlanningWeek(last.start, 1);
     const navigation = navigationVersion;
     pendingEdges.set(edge, version);
     try {
-      const loaded = await fetchWeeks(start, isHistory ? previousDay : undefined);
+      const loaded = await fetchWeeks(start);
       if (rangeVersion !== version) return;
 
       if (!isHistory) {
         weeks.value.push(...loaded);
       } else if (navigationVersion === navigation) {
-        await prependHistory(loaded, start, first, previousDay);
+        await prependHistory(loaded, first.key, revealPreviousDay);
       }
     } catch {
-      if (rangeVersion === version) failedRequests.set(edge, () => extendPlanning(edge));
+      if (rangeVersion === version)
+        failedRequests.set(edge, () => extendPlanning(edge, revealPreviousDay));
     } finally {
       if (pendingEdges.get(edge) === version) pendingEdges.delete(edge);
     }
@@ -168,35 +163,23 @@ export function usePlanningNavigation() {
 
   async function prependHistory(
     earlier: PlanningWeek[],
-    start: Date,
-    anchorDate: Date,
-    previousDay: Date,
+    anchorKey: string,
+    revealPreviousDay: boolean,
   ) {
     const container = scrollContainer.value;
     if (!container) return;
-    const anchorKey = planningDateKey(anchorDate);
     const oldTop = dayCard(anchorKey)?.offsetTop ?? 0;
-    const revealHistory = isAtTop();
+    const previousDay = revealPreviousDay && isAtTop() ? earlier.at(-1)?.days.at(-1) : undefined;
     const version = rangeVersion;
     const navigation = navigationVersion;
-    const firstWeek = weeks.value[0];
-    const lastEarlierWeek = earlier.at(-1);
-
-    // At opening, the first loaded week can start part-way through the week.
-    if (firstWeek && lastEarlierWeek?.key === firstWeek.key) {
-      lastEarlierWeek.days.push(...firstWeek.days);
-      weeks.value.splice(0, 1, ...earlier);
-    } else {
-      weeks.value.unshift(...earlier);
-    }
-    firstLoadedDate = start;
+    weeks.value.unshift(...earlier);
 
     await nextTick();
     if (rangeVersion !== version || navigationVersion !== navigation) return;
     const anchor = dayCard(anchorKey);
     if (anchor) {
       const preservedTop = container.scrollTop + anchor.offsetTop - oldTop;
-      const previousCard = revealHistory ? dayCard(planningDateKey(previousDay)) : undefined;
+      const previousCard = previousDay && dayCard(previousDay.date.slice(0, 10));
       container.scrollTop = previousCard?.offsetTop ?? preservedTop;
     }
   }
@@ -214,18 +197,20 @@ export function usePlanningNavigation() {
     if (visibleWeek) selectWeek(visibleWeek.start);
 
     const preloadDistance = 160;
+    if (visibleIndex === 0) void extendPlanning('previous');
     if (scrollHeight - scrollTop - clientHeight < preloadDistance) void extendPlanning('next');
   }
 
   async function refreshPlanning() {
+    const first = weeks.value[0];
     const last = weeks.value.at(-1);
-    if (!firstLoadedDate || !last) return;
+    if (!first || !last) return;
 
     const version = ++rangeVersion;
     pendingEdges.clear();
     refreshing = true;
     try {
-      const loaded = await fetchWeeks(firstLoadedDate, getWeekDays(last.start).sunday);
+      const loaded = await fetchWeeks(first.start, getWeekDays(last.start).sunday);
       if (rangeVersion === version) {
         weeks.value = loaded;
         failedRequests.delete('refresh');
