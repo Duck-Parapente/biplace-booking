@@ -1,4 +1,3 @@
-import { envKeys } from '@libs/config/env.constants';
 import { prisma } from '@libs/database/prisma/prisma';
 import { PackEntity } from '@modules/pack/domain/pack.entity';
 import { AuthProviderPort } from '@modules/user/domain/ports/auth-provider.port';
@@ -11,10 +10,8 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 
-const PRODUCTION_MANAGER_ROLE_ID = 'rol_eIkxiAbUeANNczhn';
 const transactionOptions = {
   isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
   timeout: 60_000,
@@ -39,16 +36,8 @@ interface ChangedMembership {
 @Injectable()
 export class PackManagerRoleSync {
   private readonly logger = new Logger(PackManagerRoleSync.name);
-  private readonly roleId: string | undefined;
 
-  constructor(
-    config: ConfigService,
-    @Inject(AUTH_PROVIDER) private readonly authProvider: AuthProviderPort,
-  ) {
-    this.roleId =
-      config.get<string>(envKeys.auth0ManagerRoleId) ??
-      (config.get<string>(envKeys.env) === 'prod' ? PRODUCTION_MANAGER_ROLE_ID : undefined);
-  }
+  constructor(@Inject(AUTH_PROVIDER) private readonly authProvider: AuthProviderPort) {}
 
   async save(
     pack: PackEntity,
@@ -56,8 +45,7 @@ export class PackManagerRoleSync {
     persist: (tx: Prisma.TransactionClient) => Promise<unknown>,
   ): Promise<void> {
     const newOwnerId = pack.ownerId.uuid;
-    const roleId = this.roleId;
-    if (!roleId || previousOwnerId === newOwnerId) {
+    if (previousOwnerId === newOwnerId) {
       await persist(prisma);
       return;
     }
@@ -80,7 +68,7 @@ export class PackManagerRoleSync {
           const assigned =
             owner === newOwner || owner.ownedPacks.some(({ id }) => id !== pack.id.uuid);
           try {
-            const wasAssigned = await this.authProvider.hasRole(owner.externalAuthId, roleId);
+            const wasAssigned = await this.authProvider.hasManagerRole(owner.externalAuthId);
             if (wasAssigned === assigned) continue;
             // A timeout can occur after Auth0 applied the request.
             changed.push({
@@ -88,7 +76,7 @@ export class PackManagerRoleSync {
               wasAssigned,
               packIdsBefore: new Set(owner.ownedPacks.map(({ id }) => id)),
             });
-            await this.authProvider.setRoleMembership(owner.externalAuthId, roleId, assigned);
+            await this.authProvider.setManagerRole(owner.externalAuthId, assigned);
           } catch (cause) {
             this.logger.error(`Auth0 role check or update failed for user ${owner.id}: ${cause}`);
             throw new ServiceUnavailableException(
@@ -104,13 +92,13 @@ export class PackManagerRoleSync {
       }, transactionOptions);
     } catch (error) {
       for (const change of changed.reverse()) {
-        await this.restoreMembership(change, roleId);
+        await this.restoreMembership(change);
       }
       throw error;
     }
   }
 
-  private async restoreMembership(change: ChangedMembership, roleId: string): Promise<void> {
+  private async restoreMembership(change: ChangedMembership): Promise<void> {
     try {
       await prisma.$transaction(async (tx) => {
         const [owner] = await lockOwners(tx, [change.userId]);
@@ -120,8 +108,8 @@ export class PackManagerRoleSync {
           owner.ownedPacks.every(({ id }) => change.packIdsBefore.has(id));
         // A concurrent transfer or an uncertain commit can change ownership before recovery.
         const assigned = samePacks ? change.wasAssigned : owner.ownedPacks.length > 0;
-        if ((await this.authProvider.hasRole(owner.externalAuthId, roleId)) !== assigned) {
-          await this.authProvider.setRoleMembership(owner.externalAuthId, roleId, assigned);
+        if ((await this.authProvider.hasManagerRole(owner.externalAuthId)) !== assigned) {
+          await this.authProvider.setManagerRole(owner.externalAuthId, assigned);
         }
       }, transactionOptions);
     } catch (error) {
