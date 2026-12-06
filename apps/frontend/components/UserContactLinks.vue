@@ -9,7 +9,9 @@
       @click.stop
     >
       <span aria-hidden="true">📞</span>
-      <span v-if="showDetails" class="truncate">{{ phoneNumber }}</span>
+      <span v-if="showDetails" class="min-w-0 [overflow-wrap:anywhere] text-sm">{{
+        phoneNumber
+      }}</span>
     </a>
     <a
       v-if="email"
@@ -20,7 +22,7 @@
       @click.stop
     >
       <span aria-hidden="true">✉️</span>
-      <span v-if="showDetails" class="truncate">{{ email }}</span>
+      <span v-if="showDetails" class="min-w-0 [overflow-wrap:anywhere] text-sm">{{ email }}</span>
     </a>
   </div>
 </template>
