@@ -2,6 +2,7 @@
   <main class="h-full flex flex-col bg-gray-50 overflow-hidden">
     <PlanningWeekSelector
       :current-week-start="currentWeekStart"
+      :today-visible="todayVisible"
       @next="nextWeek"
       @previous="previousWeek"
       @today="goToToday"
@@ -17,20 +18,6 @@
         Impossible de charger le planning.
         <button class="underline" @click="retryPlanning">Réessayer</button>
       </p>
-      <p v-else-if="!weeks.length" class="px-3 py-2 text-sm text-gray-600" role="status">
-        Chargement du planning…
-      </p>
-      <div
-        v-if="isLoadingHistory"
-        class="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white p-2 text-secondary-600 shadow"
-        role="status"
-      >
-        <span
-          aria-hidden="true"
-          class="block h-4 w-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"
-        />
-        <span class="sr-only">Chargement des jours précédents…</span>
-      </div>
       <div
         ref="scrollContainer"
         class="flex-1 overflow-y-auto overscroll-y-contain relative [overflow-anchor:none]"
@@ -80,11 +67,13 @@
 </template>
 
 <script setup lang="ts">
+import { useNow } from '@vueuse/core';
 import type { PackPlanningDto } from 'shared';
 import { computed, onMounted, ref, watch } from 'vue';
 
 import IconPlus from '~/components/icons/IconPlus.vue';
 import { formatDateToString, formatWeekRange } from '~/composables/useDateHelpers';
+import { planningDateKey } from '~/composables/usePlanning';
 
 definePageMeta({
   middleware: 'auth',
@@ -102,7 +91,6 @@ const {
   weeks,
   scrollContainer,
   failedRequests,
-  isLoadingHistory,
   retryPlanning,
   previousWeek,
   nextWeek,
@@ -113,6 +101,30 @@ const {
   handleScroll,
   refreshPlanning,
 } = usePlanningNavigation();
+const now = useNow({ interval: 60_000 });
+const todayKey = computed(() => planningDateKey(now.value));
+const todayVisible = ref(false);
+
+watch(
+  [scrollContainer, todayKey, () => weeks.value.map((week) => week.key)],
+  ([container, day], _, onCleanup) => {
+    const card = container?.querySelector(`[data-planning-day="${day}"]`);
+    if (!container || !card) {
+      todayVisible.value = false;
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        todayVisible.value = entry.isIntersecting && entry.intersectionRect.height > 0;
+      },
+      { root: container, threshold: [0, 0.001] },
+    );
+    observer.observe(card);
+    onCleanup(() => observer.disconnect());
+  },
+  { flush: 'post' },
+);
+
 const packs = computed(() => {
   const byId = new Map<string, PackPlanningDto>();
   for (const week of weeks.value) {
