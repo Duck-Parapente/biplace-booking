@@ -3,20 +3,24 @@
     class="rounded shadow-sm"
     :class="[
       dayBackground,
+      { 'border-l-4 border-l-slate-600': isWeekend },
       isToday(day.date) ? 'border-2 border-gray-700' : 'border border-gray-200',
     ]"
   >
-    <div
-      @click="emit('toggle-expanded')"
-      class="px-3 py-1.5 cursor-pointer hover:bg-black/5 transition"
-      :class="isExpanded ? 'border-b border-gray-200' : ''"
-    >
+    <div class="relative px-3 py-1.5" :class="isExpanded ? 'border-b border-gray-200' : ''">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-semibold">
-          <DateDisplay :date="day.date" />
+          <button
+            type="button"
+            class="text-left after:absolute after:inset-0 after:rounded focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-secondary-700 [-webkit-tap-highlight-color:transparent]"
+            :aria-expanded="isExpanded"
+            @click="emit('toggle-expanded')"
+          >
+            <DateDisplay :date="day.date" :emphasized="isWeekend" />
+          </button>
         </h3>
         <IconChevronRight
-          class="w-4 h-4 transition-transform"
+          class="pointer-events-none w-4 h-4 transition-transform"
           :class="isExpanded ? 'rotate-90' : ''"
         />
       </div>
@@ -24,7 +28,7 @@
       <!-- Pack Status Tags (when collapsed) -->
       <div v-if="!isExpanded" class="flex flex-wrap gap-1 mt-2">
         <template v-for="{ pack, status } in packRows" :key="pack.packId">
-          <NuxtLink v-if="!isPastDay" :to="getCreateWishLink(pack)" class="group">
+          <NuxtLink v-if="!isPastDay" :to="getCreateWishLink(pack)" class="group relative">
             <BaseTag
               rounded="rounded"
               :variant="status.variant"
@@ -118,9 +122,12 @@ const { isPackManagedByCurrentUser } = usePack();
 const { cancelReservation } = useReservation();
 
 const isPastDay = computed(() => isBeforeToday(props.day.date));
-const dayBackground = computed(() => {
+const isWeekend = computed(() => {
   const weekday = new Date(props.day.date).getDay();
-  if (weekday === 0 || weekday === 6) return isPastDay.value ? 'bg-slate-200' : 'bg-slate-100';
+  return weekday === 0 || weekday === 6;
+});
+const dayBackground = computed(() => {
+  if (isWeekend.value) return isPastDay.value ? 'bg-slate-300' : 'bg-slate-200';
   return isPastDay.value ? 'bg-gray-100' : 'bg-white';
 });
 
