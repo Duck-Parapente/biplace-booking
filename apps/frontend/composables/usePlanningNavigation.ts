@@ -1,5 +1,5 @@
 import { useSwipe } from '@vueuse/core';
-import { computed, nextTick, reactive, ref } from 'vue';
+import { nextTick, reactive, ref } from 'vue';
 
 import { getMonday, getWeekDays } from './useDateHelpers';
 import { useLocalStorage } from './useLocalStorage';
@@ -15,8 +15,7 @@ export function usePlanningNavigation() {
 
   const scrollContainer = ref<HTMLElement | null>(null);
   const failedRequests = reactive(new Map<string, () => Promise<void>>());
-  const pendingEdges = reactive(new Map<PlanningEdge, number>());
-  const isLoadingHistory = computed(() => pendingEdges.has('previous'));
+  const pendingEdges = new Map<PlanningEdge, number>();
   let navigationVersion = 0;
   let rangeVersion = 0;
   let jumping = false;
@@ -229,7 +228,6 @@ export function usePlanningNavigation() {
     weeks,
     scrollContainer,
     failedRequests,
-    isLoadingHistory,
     retryPlanning,
     previousWeek,
     nextWeek,

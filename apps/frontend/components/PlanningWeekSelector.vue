@@ -14,7 +14,11 @@
         </p>
         <button
           @click="$emit('today')"
-          class="transition-all duration-200 p-1 rounded-lg text-blue-500 hover:text-blue-600 hover:bg-blue-50"
+          :disabled="todayVisible"
+          class="p-1 rounded-lg transition-colors"
+          :class="
+            todayVisible ? 'text-gray-400' : 'text-blue-500 hover:text-blue-600 hover:bg-blue-50'
+          "
           aria-label="Revenir à aujourd’hui"
         >
           <IconTarget class="w-4 h-4" />
@@ -34,7 +38,7 @@
 <script setup lang="ts">
 import { formatWeekRange } from '~/composables/useDateHelpers';
 
-defineProps<{ currentWeekStart: Date }>();
+defineProps<{ currentWeekStart: Date; todayVisible: boolean }>();
 
 defineEmits<{
   next: [];
