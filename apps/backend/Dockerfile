@@ -5,13 +5,14 @@ WORKDIR /app
 ENV NODE_OPTIONS=--dns-result-order=ipv4first
 
 # Enable corepack and set pnpm version
-RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
+RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
 
 # Install OpenSSL (needed for Prisma)
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 
 # Workspace root files
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY patches ./patches
 
 # Workspace package.json files (for caching)
 COPY apps/backend/package.json apps/backend/
@@ -41,7 +42,7 @@ FROM node:${NODE_VERSION}-bookworm-slim AS prod
 WORKDIR /app
 ENV NODE_ENV=production
 
-RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
+RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
 
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 

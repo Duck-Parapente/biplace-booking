@@ -1,3 +1,13 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+
+allowBuilds:
+  '@newrelic/fn-inspect': true
+  '@parcel/watcher': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  browser-tabs-lock: false
+  esbuild: true
+  prisma: true
+  protobufjs: true
