@@ -56,9 +56,14 @@ test('reopening a saved week preloads both neighbors and anchors on the saved Mo
       },
     }),
   });
+  let onSwipeEnd;
   const imports = {
     vue,
-    '@vueuse/core': { useSwipe() {} },
+    '@vueuse/core': {
+      useSwipe(_, options) {
+        onSwipeEnd = options.onSwipeEnd;
+      },
+    },
     './useDateHelpers': helpers,
     './usePlanning': planning,
     './useLocalStorage': { useLocalStorage: () => ({ value: saved }) },
@@ -81,6 +86,11 @@ test('reopening a saved week preloads both neighbors and anchors on the saved Mo
   await navigation.openPlanning();
   assert.equal(container.scrollTop, 700);
   assert.equal(saved.value, '2026-03-23');
+  for (const direction of ['left', 'right']) {
+    onSwipeEnd({}, direction);
+    assert.equal(container.scrollTop, 700);
+    assert.equal(saved.value, '2026-03-23');
+  }
   navigation.nextWeek();
   assert.equal(container.scrollTop, 1400);
   assert.equal(saved.value, '2026-03-30');

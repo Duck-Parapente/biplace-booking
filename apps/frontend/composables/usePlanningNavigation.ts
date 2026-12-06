@@ -102,8 +102,6 @@ export function usePlanningNavigation() {
 
   useSwipe(scrollContainer, {
     onSwipeEnd(_, direction) {
-      if (direction === 'left') nextWeek();
-      if (direction === 'right') previousWeek();
       if (direction === 'down' && isAtTop()) void extendPlanning('previous', true);
     },
   });
