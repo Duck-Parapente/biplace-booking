@@ -1,10 +1,11 @@
 <template>
   <div>
     <p class="mb-4">
-      Un certain nombre de Coins est attribué à toute demande de réservation validée. Lors du
-      process d'attribution, l'application utilise la somme des Coins de toutes les réservations
-      effectuées dans les <strong>365 jours qui précèdent</strong> la date d'attribution (une année
-      glissante).
+      Ton solde est la somme des Coins de tes réservations. Il est recalculé à la consultation du
+      profil et à chaque passage du moteur d’attribution. Les Coins d’une réservation sortent du
+      solde
+      <strong>365 jours après sa date de début</strong>, à minuit, heure de Paris. Si tu annules
+      avant la date du vol, les Coins de l’annulation sont pris en compte dès l’annulation.
     </p>
     <p class="mb-4">
       Les Coins d'une réservation sont calculés lorsque celle-ci est clôturée ou annulée.
