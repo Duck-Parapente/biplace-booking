@@ -1,5 +1,7 @@
+const { createDefaultPreset } = require('ts-jest');
+
 module.exports = {
-  preset: 'ts-jest',
+  ...createDefaultPreset({ tsconfig: { isolatedModules: true } }),
   testEnvironment: 'node',
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.spec.ts', '**/*.test.ts'],

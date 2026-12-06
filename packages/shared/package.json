@@ -19,8 +19,8 @@
     "dev": "tsc -p tsconfig.cjs.json --watch"
   },
   "dependencies": {
-    "class-validator": "0.14.0",
-    "zod": "4.1.12"
+    "class-validator": "0.15.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "typescript": "5.9.3"
