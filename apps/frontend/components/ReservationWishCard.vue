@@ -20,7 +20,7 @@
         "
         class="inline-flex items-center text-gray-400 mt-1"
       >
-        Ta part · <CostDisplay :cost="wish.reservation?.cost ?? 0" />
+        <CostDisplay :cost="wish.reservation?.cost ?? 0" />
       </span>
     </div>
 
@@ -41,19 +41,6 @@
           <p v-if="wish.publicComment" class="text-gray-700 rounded-lg bg-gray-100 p-3">
             ℹ️ {{ wish.publicComment }}
           </p>
-          <p v-if="wish.reservation?.isParticipant" class="font-medium">
-            Participation à la journée
-          </p>
-          <ReservationFlightDay
-            v-if="
-              wish.reservation &&
-              [ReservationWishStatusDto.CONFIRMED, ReservationWishStatusDto.CLOSED].includes(
-                currentStatus,
-              ) &&
-              hasReservationDayStarted(wish.startingDate)
-            "
-            :reservation-id="wish.reservation.id"
-          />
           <ReservationWishEventHistory :events="sortedEvents" :show-history="showHistory" />
         </div>
       </div>
@@ -64,9 +51,10 @@
     >
       {{ statusConfig.infoText }}
     </div>
-    <CloseReservationModal
+    <ReservationFlightModal
       v-if="wish.reservation?.isClosable && hasReservationDayStarted(wish.startingDate)"
       :reservation-id="wish.reservation.id"
+      @saved="getReservationWishes()"
     />
     <button
       v-if="canCancel"
@@ -97,7 +85,7 @@ interface Props {
 }
 
 const { getConfigFromStatus } = useReservationWishStatus();
-const { cancelling, cancelReservationWish } = useReservationWish();
+const { cancelling, cancelReservationWish, getReservationWishes } = useReservationWish();
 const { cancelReservation } = useReservation();
 const props = defineProps<Props>();
 

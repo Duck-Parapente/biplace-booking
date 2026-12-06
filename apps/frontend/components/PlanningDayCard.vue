@@ -87,20 +87,6 @@
           </div>
         </div>
 
-        <div v-if="pack.reservation" class="space-y-1">
-          <p v-for="id in pack.reservation.participantIds" :key="id" class="text-sm text-gray-700">
-            <UserContactDetails :user-id="id">{{ getUserName(id) }}</UserContactDetails>
-          </p>
-          <ReservationDayActions
-            :reservation-id="pack.reservation.id"
-            :day="day.date"
-            :holder-id="pack.reservation.userId"
-            :participant-ids="pack.reservation.participantIds"
-            :confirmed="pack.reservation.isCancelable"
-            @changed="emit('reservation-changed')"
-          />
-        </div>
-
         <!-- Public Comment -->
         <div v-if="pack.reservation?.publicComment" class="mt-1.5 text-xs text-gray-700 italic">
           "{{ pack.reservation.publicComment }}"
@@ -116,12 +102,7 @@ import type { PackPlanningDto, PlanningDayDto } from 'shared';
 import IconCheck from '~/components/icons/IconCheck.vue';
 import IconClock from '~/components/icons/IconClock.vue';
 import IconX from '~/components/icons/IconX.vue';
-import {
-  hasReservationDayStarted,
-  isToday,
-  isBeforeToday,
-  formatDateToString,
-} from '~/composables/useDateHelpers';
+import { isToday, isBeforeToday, formatDateToString } from '~/composables/useDateHelpers';
 
 interface Props {
   day: PlanningDayDto;
@@ -132,16 +113,15 @@ const props = defineProps<Props>();
 
 const emit = defineEmits<{
   'toggle-expanded': [];
-  'reservation-changed': [];
+  'after-cancel-reservation': [];
 }>();
 
-const { userData: currentUser, getUserName } = useUser();
+const { userData: currentUser } = useUser();
 const { getUserDisplayName } = useUserHelpers();
 const { isPackManagedByCurrentUser } = usePack();
 const { cancelReservation } = useReservation();
 
 const isPastDay = computed(() => isBeforeToday(props.day.date));
-const flightDayStarted = computed(() => hasReservationDayStarted(props.day.date));
 const isWeekend = computed(() => {
   const weekday = new Date(props.day.date).getDay();
   return weekday === 0 || weekday === 6;
@@ -153,7 +133,7 @@ const dayBackground = computed(() => {
 
 const canCancelReservation = (pack: PackPlanningDto): boolean => {
   if (!pack.reservation) return false;
-  if (!pack.reservation.isCancelable || flightDayStarted.value) return false;
+  if (!pack.reservation.isCancelable) return false;
 
   const isAfterNow = new Date(props.day.date) > new Date();
 
@@ -169,7 +149,7 @@ const handleCancelReservation = async (reservationId: string) => {
 
   try {
     await cancelReservation(reservationId);
-    emit('reservation-changed');
+    emit('after-cancel-reservation');
   } catch (error) {
     console.error('Error deleting reservation:', error);
     alert('Erreur lors de la suppression de la réservation');
