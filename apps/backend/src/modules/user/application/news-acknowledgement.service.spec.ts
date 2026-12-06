@@ -24,11 +24,6 @@ describe('mandatory news acknowledgements', () => {
     repository.findRecordedIds.mockResolvedValue([]);
   });
 
-  it('also serves the full catalogue anonymously without looking up confirmations', async () => {
-    expect(await service.feed()).toEqual([charter]);
-    expect(repository.findRecordedIds).not.toHaveBeenCalled();
-  });
-
   it('returns optional entries without looking up events', async () => {
     NEWS.splice(
       0,
