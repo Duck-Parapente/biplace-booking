@@ -68,10 +68,7 @@ export function mapReservationWishWithHistoryToDto(
           packId: reservationHistory.reservation.packId.uuid,
           isCancelable: reservationHistory.reservation.isCancelable(),
           isClosable: reservationHistory.reservation.isClosable(),
-          cost:
-            reservationHistory.reservation.manualCost?.value ??
-            reservationHistory.reservation.automaticCost?.value ??
-            0,
+          cost: wishWithHistory.personalCost,
         }
       : null,
     statusUpdates: [

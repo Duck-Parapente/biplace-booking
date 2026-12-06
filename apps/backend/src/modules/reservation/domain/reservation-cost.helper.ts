@@ -43,6 +43,32 @@ export const calculateReservationCost = ({
   throw new Error(`Unsupported context: ${context}`);
 };
 
+export function flightDayCost(reservation: {
+  manualCost: number | null;
+  automaticCost: number | null;
+  status: string;
+  createdAt: Date;
+  startingDate: Date;
+  context: ReservationProps['context'];
+}) {
+  const cost = reservation.manualCost ?? reservation.automaticCost;
+  const estimated = cost === null && reservation.status === 'CONFIRMED';
+  return {
+    estimated,
+    totalCost:
+      cost ??
+      (estimated
+        ? calculateReservationCost({
+            eventType: ReservationCostEventType.CLOSE,
+            createdAt: DateValueObject.fromDate(reservation.createdAt),
+            startingDate: DateValueObject.fromDate(reservation.startingDate),
+            now: DateValueObject.now(),
+            context: reservation.context,
+          }).value
+        : 0),
+  };
+}
+
 const calculateClassicReservationCost = ({
   eventType,
   createdAt,

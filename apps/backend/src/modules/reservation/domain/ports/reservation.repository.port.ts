@@ -7,7 +7,8 @@ import { PackReservationsWithDetails, PlanningReservationDto } from '../reservat
 
 export interface ReservationRepositoryPort {
   create(reservationEntity: ReservationEntity): Promise<void>;
-  update(reservation: ReservationEntity): Promise<void>;
+  updateManualCost(reservation: ReservationEntity): Promise<void>;
+  cancel(reservation: ReservationEntity): Promise<void>;
   findAvailablePacks(
     startingDate: DateValueObject,
     endingDate: DateValueObject,

@@ -40,6 +40,8 @@ model User {
     reservationWishes ReservationWish[]
     reservations      Reservation[]
     packNotes         PackNote[]
+    participations    ReservationParticipant[]
+    flightLogs        FlightLog[]
     heldEquipments    Equipment[]       @relation("EquipmentHolder")
     equipmentNotes    EquipmentNote[]
 }
@@ -150,18 +152,34 @@ model Reservation {
     reservationWishId String?            @unique
     manualCost        Int?
     automaticCost     Int?
-    flightLog         FlightLog?
+    participants      ReservationParticipant[]
+    flightLogs        FlightLog[]
     context           ReservationContext
 
     @@index([userId, startingDate])
 }
 
+model ReservationParticipant {
+    reservationId String
+    reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+    userId        String
+    user          User        @relation(fields: [userId], references: [id])
+    joinedAt      DateTime    @default(now()) @db.Timestamptz(3)
+
+    @@id([reservationId, userId])
+    @@index([userId])
+}
+
 model FlightLog {
     id             String      @id
-    reservationId  String      @unique
+    reservationId  String
+    pilotId        String?
+    pilot          User?       @relation(fields: [pilotId], references: [id])
     reservation    Reservation @relation(fields: [reservationId], references: [id])
     flightsMinutes Int
     flightsCount   Int
     publicComment  String?
     createdAt      DateTime    @db.Timestamptz(3)
+
+    @@index([reservationId])
 }

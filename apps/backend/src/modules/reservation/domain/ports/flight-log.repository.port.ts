@@ -1,7 +1,21 @@
-import { UUID } from '@libs/ddd/uuid.value-object';
+import { DomainEventMetadata } from '@libs/ddd';
+import type { FlightLogInputDto, ReservationParticipationDto } from 'shared';
 
-import { FlightLogProps } from '../reservation.types';
+export interface CloseFlightDay {
+  lastLog?: FlightLogInputDto;
+  shouldWarnPackOwner: boolean;
+  packNote?: string;
+  metadata: DomainEventMetadata;
+}
 
 export interface FlightLogRepositoryPort {
-  create(reservationId: UUID, flightLog: FlightLogProps): Promise<void>;
+  getParticipation(reservationId: string): Promise<ReservationParticipationDto>;
+  claim(reservationId: string, userId: string): Promise<void>;
+  saveLog(
+    reservationId: string,
+    userId: string,
+    logId: string,
+    log: FlightLogInputDto,
+  ): Promise<boolean>;
+  close(reservationId: string, day: CloseFlightDay): Promise<void>;
 }

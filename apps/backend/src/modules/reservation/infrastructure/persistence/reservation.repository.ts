@@ -1,3 +1,4 @@
+import { orderedParticipants } from '@libs/database/helpers/current-scores';
 import { prisma } from '@libs/database/prisma/prisma';
 import { DateValueObject } from '@libs/ddd/date.value-object';
 import { Integer } from '@libs/ddd/integer.value-object';
@@ -6,7 +7,9 @@ import { EVENT_EMITTER } from '@libs/events/domain/event-emitter.di-tokens';
 import { EventEmitterPort } from '@libs/events/domain/event-emitter.port';
 import { PackSummary } from '@libs/types/accross-modules';
 import { ReservationRepositoryPort } from '@modules/reservation/domain/ports/reservation.repository.port';
+import { flightDayCost } from '@modules/reservation/domain/reservation-cost.helper';
 import { ReservationEntity } from '@modules/reservation/domain/reservation.entity';
+import { CannotCancelReservationException } from '@modules/reservation/domain/reservation.exceptions';
 import {
   PackReservationsWithDetails,
   PlanningReservationDto,
@@ -130,9 +133,6 @@ export class ReservationRepository implements ReservationRepositoryPort {
   ): Promise<PlanningReservationDto[]> {
     const reservations = await prisma.reservation.findMany({
       where: this.buildMatchingConfirmedAndClosedReservationsFilter(startDate, endDate),
-      include: {
-        user: true,
-      },
     });
 
     return reservations.map((record) => {
@@ -163,20 +163,22 @@ export class ReservationRepository implements ReservationRepositoryPort {
     return toEntity(reservation);
   }
 
-  async update(reservation: ReservationEntity): Promise<void> {
+  async updateManualCost(reservation: ReservationEntity): Promise<void> {
     await prisma.reservation.update({
       where: { id: reservation.id.uuid },
-      data: {
-        status: reservation.status,
-        manualCost: reservation.manualCost?.value ?? null,
-        automaticCost: reservation.automaticCost?.value ?? null,
-      },
+      data: { manualCost: reservation.manualCost?.value },
     });
-
     await reservation.publishEvents(this.eventEmitter);
-    this.logger.log(
-      `Reservation updated: ${reservation.id.uuid} with status ${reservation.status} and manualCost ${reservation.manualCost?.value ?? 'null'} and automaticCost ${reservation.automaticCost?.value ?? 'null'}`,
-    );
+  }
+
+  async cancel(reservation: ReservationEntity): Promise<void> {
+    const result = await prisma.reservation.updateMany({
+      where: { id: reservation.id.uuid, status: ReservationStatus.CONFIRMED },
+      data: { status: reservation.status, automaticCost: reservation.automaticCost?.value },
+    });
+    if (!result.count)
+      throw new CannotCancelReservationException(reservation.id, 'already finalized');
+    await reservation.publishEvents(this.eventEmitter);
   }
 
   async findAllReservationsByPackId(packId: UUID): Promise<PackReservationsWithDetails> {
@@ -186,7 +188,8 @@ export class ReservationRepository implements ReservationRepositoryPort {
           packId: packId.uuid,
         },
         include: {
-          flightLog: true,
+          participants: orderedParticipants,
+          flightLogs: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
         },
         orderBy: {
           startingDate: 'desc',
@@ -203,24 +206,12 @@ export class ReservationRepository implements ReservationRepositoryPort {
     const initialFlightsCount = new Integer({ value: pack.flightsCount });
     const initialFlightsMinutes = new Integer({ value: pack.flightsHours * 60 });
 
-    const reservationFlightStats = reservations.reduce(
-      (acc, reservation) => {
-        if (reservation.flightLog) {
-          return {
-            totalMinutes: acc.totalMinutes + reservation.flightLog.flightsMinutes,
-            totalCount: acc.totalCount + reservation.flightLog.flightsCount,
-          };
-        }
-        return acc;
-      },
-      { totalMinutes: 0, totalCount: 0 },
-    );
-
+    const logs = reservations.flatMap((r) => r.flightLogs);
     const totalFlightsMinutes = initialFlightsMinutes.add(
-      new Integer({ value: reservationFlightStats.totalMinutes }),
+      new Integer({ value: logs.reduce((sum, log) => sum + log.flightsMinutes, 0) }),
     );
     const totalFlightsCount = initialFlightsCount.add(
-      new Integer({ value: reservationFlightStats.totalCount }),
+      new Integer({ value: logs.reduce((sum, log) => sum + log.flightsCount, 0) }),
     );
 
     return {
@@ -236,13 +227,15 @@ export class ReservationRepository implements ReservationRepositoryPort {
           reservation.automaticCost !== null
             ? new Integer({ value: reservation.automaticCost })
             : null,
-        flightLog: reservation.flightLog
-          ? {
-              flightTimeMinutes: new Integer({ value: reservation.flightLog.flightsMinutes }),
-              flightsCount: new Integer({ value: reservation.flightLog.flightsCount }),
-              publicComment: reservation.flightLog.publicComment ?? undefined,
-            }
-          : undefined,
+        sharedCost: reservation.participants.length ? flightDayCost(reservation) : undefined,
+        participantIds: reservation.participants.map((p) => p.userId),
+        flightLogs: reservation.flightLogs.map((log) => ({
+          id: log.id,
+          pilotId: log.pilotId,
+          flightTimeMinutes: log.flightsMinutes,
+          flightsCount: log.flightsCount,
+          publicComment: log.publicComment,
+        })),
       })),
       totalFlightsCount,
       totalFlightsMinutes,
@@ -257,13 +250,9 @@ export class ReservationRepository implements ReservationRepositoryPort {
       flightsMinutesSinceLastControlDate: pack.lastControlDate
         ? new Integer({
             value: reservations
-              .filter(
-                (r) =>
-                  r.flightLog &&
-                  r.startingDate >= pack.lastControlDate! &&
-                  r.status !== ReservationStatus.CANCELLED,
-              )
-              .reduce((sum, r) => sum + (r.flightLog?.flightsMinutes ?? 0), 0),
+              .filter((r) => r.startingDate >= pack.lastControlDate!)
+              .flatMap((r) => r.flightLogs)
+              .reduce((sum, log) => sum + log.flightsMinutes, 0),
           })
         : null,
     };

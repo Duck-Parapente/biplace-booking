@@ -18,6 +18,7 @@ import {
 import { ReservationWishStatus as DomainReservationWishStatus } from '@modules/reservation/domain/reservation-wish.types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ReservationWish, ReservationWishStatus } from '@prisma/client';
+import { reservationCostShare } from 'shared';
 
 import { ReservationWishWithHistory } from '../../domain/reservation-wish.read-models';
 
@@ -143,7 +144,7 @@ export class ReservationWishRepository implements ReservationWishRepositoryPort 
         userId: userId.uuid,
       },
       include: {
-        reservation: true,
+        reservation: { include: { _count: { select: { participants: true } } } },
         packChoices: {
           include: { pack: true },
           orderBy: { order: 'asc' },
@@ -192,7 +193,12 @@ export class ReservationWishRepository implements ReservationWishRepositoryPort 
           })()
         : null;
 
-      return new ReservationWishWithHistory(wishHistory, reservationHistory);
+      const total = record.reservation?.manualCost ?? record.reservation?.automaticCost ?? 0;
+      return new ReservationWishWithHistory(
+        wishHistory,
+        reservationHistory,
+        reservationCostShare(total, 1 + (record.reservation?._count.participants ?? 0), 0),
+      );
     });
   }
 

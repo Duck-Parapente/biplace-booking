@@ -7,6 +7,8 @@ import {
   IsEnum,
   IsInt,
   IsNotEmpty,
+  Min,
+  Max,
   IsOptional,
   IsString,
   IsUUID,
@@ -55,14 +57,39 @@ export class CreateReservationDto {
   context!: ReservationContext;
 }
 
-export class CloseReservationDto {
-  @IsNotEmpty()
+export class FlightLogInputDto {
   @IsInt()
+  @Min(0)
+  @Max(2147483647)
   flightTimeMinutes!: number;
 
-  @IsNotEmpty()
   @IsInt()
+  @Min(0)
+  @Max(2147483647)
   flightsCount!: number;
+
+  @IsOptional()
+  @IsString()
+  packNote?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  shouldWarnPackOwner?: boolean;
+}
+
+export class CloseReservationDto {
+  // Older clients submit one last log when closing.
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  flightTimeMinutes?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  flightsCount?: number;
 
   @IsOptional()
   @IsString()

@@ -75,11 +75,11 @@
 
             <div
               v-else
-              class="border bg-white border-gray-300 rounded-lg p-3 hover:shadow-md transition"
+              class="flex flex-col gap-3 border bg-white border-gray-300 rounded-lg p-3 hover:shadow-md transition"
               :class="{ 'cursor-pointer hover:bg-gray-50': editMode }"
               @click="handleReservationClick(item.data)"
             >
-              <div class="flex justify-between items-start mb-2">
+              <div class="flex justify-between items-start">
                 <p class="text-xs text-gray-400">{{ formatDate(item.data.startingDate) }}</p>
                 <div class="flex flex-col items-end gap-1.5">
                   <BaseTag
@@ -103,8 +103,8 @@
                 </div>
               </div>
 
-              <div v-if="item.data.userId" class="mb-2 text-sm flex items-start gap-2">
-                <span class="font-semibold">Pilote:</span>
+              <div v-if="item.data.userId" class="text-sm flex flex-wrap items-center gap-2">
+                <span class="font-semibold">Titulaire</span>
                 <UserContactDetails :user-id="item.data.userId">
                   <PilotDisplay :display-name="getUserName(item.data.userId)" />
                 </UserContactDetails>
@@ -115,25 +115,33 @@
               </div>
 
               <div
-                v-if="item.data.flightLog"
+                v-for="log in item.data.flightLogs"
+                :key="log.id"
                 class="bg-gray-100 rounded-lg p-2 space-y-1.5 text-sm"
               >
+                <p v-if="log.pilotId" class="font-medium">{{ getUserName(log.pilotId) }}</p>
                 <div class="flex items-center gap-2">
-                  <span class="font-semibold">Temps de vol:</span>
-                  <span>{{ item.data.flightLog.flightTimeMinutes }} minutes</span>
+                  <span class="font-semibold">Vol et gonflage du pilote</span>
+                  <span>{{ log.flightTimeMinutes }} min</span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span class="font-semibold">Nombre de vols:</span>
-                  <span>{{ item.data.flightLog.flightsCount }}</span>
+                  <span class="font-semibold">Nombre de vols</span>
+                  <span>{{ log.flightsCount }}</span>
                 </div>
-                <div
-                  v-if="item.data.flightLog.publicComment"
-                  class="pt-1.5 border-t border-gray-200"
-                >
+                <div v-if="log.publicComment" class="pt-1.5 border-t border-gray-200">
                   <p class="font-semibold mb-1">Commentaire:</p>
-                  <p class="italic text-gray-600">"{{ item.data.flightLog.publicComment }}"</p>
+                  <p class="whitespace-pre-line break-words italic text-gray-600">
+                    "{{ log.publicComment }}"
+                  </p>
                 </div>
               </div>
+              <p v-if="canSeeShares(item.data)" class="text-xs leading-relaxed text-gray-600">
+                Partage des Coins · {{ formatShares(item.data) }}
+              </p>
+              <ReservationDayActions
+                :reservation="item.data"
+                @changed="emit('reservation-changed')"
+              />
             </div>
           </template>
         </div>
@@ -143,7 +151,12 @@
 </template>
 
 <script setup lang="ts">
-import { ReservationWishStatusDto, type PackReservationsDto, type PackNoteDto } from 'shared';
+import {
+  reservationCostShare,
+  ReservationWishStatusDto,
+  type PackReservationsDto,
+  type PackNoteDto,
+} from 'shared';
 
 import { formatDate } from '~/composables/useDateHelpers';
 
@@ -161,6 +174,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'reservation-click': [reservation: ReservationItem];
+  'reservation-changed': [];
   'note-edit': [note: PackNoteDto];
 }>();
 
@@ -169,10 +183,35 @@ const showConfirmed = ref(false);
 
 const { getUserName, getUsers, userData } = useUser();
 
+function canSeeShares(reservation: ReservationItem) {
+  const viewer = userData.value?.id;
+  return (
+    reservation.sharedCost &&
+    viewer &&
+    (reservation.userId === viewer || reservation.participantIds.includes(viewer))
+  );
+}
+
+function formatShares(reservation: ReservationItem) {
+  if (!reservation.userId || !reservation.sharedCost) return '';
+  const pilots = [reservation.userId, ...reservation.participantIds];
+  const total = reservation.sharedCost.totalCost;
+  return pilots
+    .map((id, index) => {
+      const name = id === userData.value?.id ? 'Toi' : getUserName(id);
+      return `${name} : ${reservationCostShare(total, pilots.length, index)}`;
+    })
+    .join(' · ');
+}
+
 const timeline = computed<TimelineItem[]>(() => {
   const reservationItems: TimelineItem[] = props.reservations
     .filter((reservation) => {
-      if (!editMode.value && reservation.status === ReservationWishStatusDto.CANCELLED)
+      if (
+        !editMode.value &&
+        reservation.status === ReservationWishStatusDto.CANCELLED &&
+        !reservation.flightLogs.length
+      )
         return false;
       if (!showConfirmed.value && reservation.status === ReservationWishStatusDto.CONFIRMED)
         return false;

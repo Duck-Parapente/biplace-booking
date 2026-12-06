@@ -51,7 +51,11 @@
     >
       {{ statusConfig.infoText }}
     </div>
-    <CloseReservationModal v-if="wish.reservation" :wish="wish" />
+    <ReservationFlightModal
+      v-if="wish.reservation?.isClosable && hasReservationDayStarted(wish.startingDate)"
+      :reservation-id="wish.reservation.id"
+      @saved="getReservationWishes()"
+    />
     <button
       v-if="canCancel"
       @click="handleCancel(wish)"
@@ -72,6 +76,8 @@ import {
   type CostUpdateType,
 } from 'shared';
 
+import { hasReservationDayStarted } from '~/composables/useDateHelpers';
+
 interface Props {
   wish: ReservationWishDto;
   packs: PackDto[];
@@ -79,7 +85,7 @@ interface Props {
 }
 
 const { getConfigFromStatus } = useReservationWishStatus();
-const { cancelling, cancelReservationWish } = useReservationWish();
+const { cancelling, cancelReservationWish, getReservationWishes } = useReservationWish();
 const { cancelReservation } = useReservation();
 const props = defineProps<Props>();
 

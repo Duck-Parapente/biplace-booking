@@ -2,6 +2,13 @@ import type { NewsEntry } from 'shared';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: 7,
+    date: '2026-12-06',
+    title: 'Partager un biplace dans la journée',
+    content:
+      'Vous avez partagé un biplace ? Dès le jour du vol, ouvrez le carnet dans « Infos packs ». Sous la réservation, cliquez sur <strong>« Déclarer ma participation »</strong>. Votre part de Coins apparaît avant la confirmation. Jusqu’à trois pilotes, titulaire compris, peuvent partager la journée, même après sa clôture.<br><br>Une fois déclaré, cliquez sur « Ajouter une saisie » pour enregistrer en une fois vos vols, votre temps de vol et de gonflage et vos observations. Vous pouvez aussi prévenir le responsable du pack. Le titulaire renseigne ses propres vols à la clôture. Les pilotes concernés retrouvent la répartition des Coins sous la réservation.',
+  },
+  {
     version: 5,
     date: '2026-10-22',
     title: 'Contacter un pilote depuis le carnet de vol',

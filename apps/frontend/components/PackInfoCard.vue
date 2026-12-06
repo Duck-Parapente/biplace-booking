@@ -20,7 +20,7 @@
           v-if="packData.flightsMinutesSinceLastControlDate != null"
           class="text-sm text-gray-400"
         >
-          ({{ Math.round(packData.flightsMinutesSinceLastControlDate / 60) }}h depuis le 1er mars)
+          ({{ Math.round(packData.flightsMinutesSinceLastControlDate / 60) }} h depuis le contrôle)
         </span>
       </template>
       <span v-else class="text-sm text-gray-400">Non renseigné</span>
@@ -45,14 +45,19 @@
         <div class="whitespace-pre-line mt-1" v-html="packData.details"></div>
       </div>
 
-      <div class="border-t border-blue-200 pt-2 flex justify-center gap-8 text-gray-800">
+      <div
+        class="border-t border-blue-200 pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-800"
+      >
         <div class="flex items-center gap-2">
           <span>✈️</span>
           <span>{{ packData.totalFlightsCount }} vols</span>
         </div>
         <div class="flex items-center gap-2">
           <span>⏱️</span>
-          <span>{{ Math.round((packData.totalFlightsMinutes ?? 0) / 60) }}h</span>
+          <span
+            >Vol et gonflage cumulés du pack · {{ Math.floor(packData.totalFlightsMinutes / 60) }} h
+            {{ packData.totalFlightsMinutes % 60 }} min</span
+          >
         </div>
       </div>
     </div>

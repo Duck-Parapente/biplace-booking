@@ -134,6 +134,21 @@ export class FlightLogDto {
   publicComment?: string | null;
 }
 
+export interface PilotFlightLogDto extends FlightLogDto {
+  id: string;
+  pilotId: string | null;
+}
+
+export interface FlightDayCost {
+  totalCost: number;
+  estimated: boolean;
+}
+
+export interface ReservationParticipationDto extends FlightDayCost {
+  pilotIds: string[];
+  flightLogs: PilotFlightLogDto[];
+}
+
 class PackReservationDto {
   @IsUUID()
   @IsNotEmpty()
@@ -162,6 +177,15 @@ class PackReservationDto {
   @IsUUID()
   @IsOptional()
   userId!: string | null;
+
+  @IsArray()
+  participantIds!: string[];
+
+  @IsArray()
+  flightLogs!: PilotFlightLogDto[];
+
+  @IsOptional()
+  sharedCost?: FlightDayCost;
 
   @IsOptional()
   flightLog!: FlightLogDto | null;

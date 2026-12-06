@@ -37,17 +37,20 @@ export function mapPlanningDataToDto(planningData: PlanningData[]): PlanningDayD
   }));
 }
 
-export function mapPackReservationsToDto({
-  totalFlightsCount,
-  totalFlightsMinutes,
-  packReservations,
-  ownerFullName,
-  description,
-  details,
-  lastControlDate,
-  lastRescueFoldingDate,
-  flightsMinutesSinceLastControlDate,
-}: PackReservationsWithDetails): PackReservationsDto {
+export function mapPackReservationsToDto(
+  {
+    totalFlightsCount,
+    totalFlightsMinutes,
+    packReservations,
+    ownerFullName,
+    description,
+    details,
+    lastControlDate,
+    lastRescueFoldingDate,
+    flightsMinutesSinceLastControlDate,
+  }: PackReservationsWithDetails,
+  viewerId: string,
+): PackReservationsDto {
   return {
     reservations: packReservations.map((reservation) => ({
       id: reservation.id.uuid,
@@ -57,11 +60,22 @@ export function mapPackReservationsToDto({
       status: mapReservationStatusToWishStatus(reservation.status),
       manualCost: reservation.manualCost?.value ?? null,
       automaticCost: reservation.automaticCost?.value ?? null,
-      flightLog: reservation.flightLog
+      participantIds: reservation.participantIds,
+      sharedCost:
+        reservation.userId?.uuid === viewerId || reservation.participantIds.includes(viewerId)
+          ? reservation.sharedCost
+          : undefined,
+      flightLogs: reservation.flightLogs,
+      // Older clients display a single daily total.
+      flightLog: reservation.flightLogs.length
         ? {
-            flightTimeMinutes: reservation.flightLog.flightTimeMinutes.value,
-            flightsCount: reservation.flightLog.flightsCount.value,
-            publicComment: reservation.flightLog.publicComment ?? null,
+            flightTimeMinutes: reservation.flightLogs.reduce(
+              (sum, log) => sum + log.flightTimeMinutes,
+              0,
+            ),
+            flightsCount: reservation.flightLogs.reduce((sum, log) => sum + log.flightsCount, 0),
+            publicComment:
+              reservation.flightLogs.length === 1 ? reservation.flightLogs[0].publicComment : null,
           }
         : null,
     })),

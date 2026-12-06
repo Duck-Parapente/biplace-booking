@@ -17,7 +17,7 @@ export class UpdateReservationService implements ICommandHandler<UpdateReservati
   async execute({ reservation, manualCost, metadata }: UpdateReservationCommand): Promise<void> {
     const updatedReservation = reservation.updateManualCost(manualCost, metadata);
 
-    await this.reservationRepository.update(updatedReservation);
+    await this.reservationRepository.updateManualCost(updatedReservation);
 
     this.logger.log(
       `Reservation ${reservation.id.uuid} updated with manualCost ${manualCost.value}`,

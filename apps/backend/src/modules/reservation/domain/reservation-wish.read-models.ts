@@ -55,5 +55,6 @@ export class ReservationWishWithHistory {
   constructor(
     public readonly wishHistory: ReservationWishHistory,
     public readonly reservationHistory: ReservationHistory | null,
+    public readonly personalCost: number,
   ) {}
 }
