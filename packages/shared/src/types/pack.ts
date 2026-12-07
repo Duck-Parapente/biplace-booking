@@ -8,8 +8,6 @@ import {
   IsUUID,
 } from 'class-validator';
 
-export const PACK_FLIGHT_LOG_START_DATE = '2026-03-01';
-
 export class CreatePackDto {
   @IsBoolean()
   @IsOptional()

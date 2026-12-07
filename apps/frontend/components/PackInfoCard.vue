@@ -12,7 +12,7 @@
       <span>{{ packData.ownerFullName }}</span>
     </div>
 
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-800">
+    <div class="flex items-center gap-2 text-gray-800">
       <span class="text-sm text-gray-500">Contrôle:</span>
       <template v-if="packData.lastControlDate">
         <span>{{ formatDate(packData.lastControlDate) }}</span>
@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { PACK_FLIGHT_LOG_START_DATE, type PackReservationsDto } from 'shared';
+import type { PackReservationsDto } from 'shared';
 
 import { formatDate } from '~/composables/useDateHelpers';
 
@@ -75,7 +75,7 @@ const recordedFlightTime = computed(() => {
   if (!lastControlDate || flightsMinutesSinceLastControlDate == null) return null;
 
   const hours = Math.round(flightsMinutesSinceLastControlDate / 60);
-  const since = lastControlDate < PACK_FLIGHT_LOG_START_DATE ? 'le 1er mars 2026' : 'le contrôle';
+  const since = lastControlDate < '2026-03-01' ? 'le 1er mars 2026' : 'le contrôle';
   return `${hours} h ${hours > 1 ? 'enregistrées' : 'enregistrée'} depuis ${since}`;
 });
 

@@ -17,7 +17,6 @@ import {
 import { ReservationStatus as DomainReservationStatus } from '@modules/reservation/domain/reservation.types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Reservation, ReservationStatus } from '@prisma/client';
-import { PACK_FLIGHT_LOG_START_DATE } from 'shared';
 
 const mapStatus = (status: ReservationStatus): DomainReservationStatus => {
   switch (status) {
@@ -207,9 +206,6 @@ export class ReservationRepository implements ReservationRepositoryPort {
     const initialFlightsCount = new Integer({ value: pack.flightsCount });
     const initialFlightsMinutes = new Integer({ value: pack.flightsHours * 60 });
 
-    const recordedSince =
-      pack.lastControlDate &&
-      new Date(Math.max(pack.lastControlDate.getTime(), Date.parse(PACK_FLIGHT_LOG_START_DATE)));
     const logs = reservations.flatMap((r) => r.flightLogs);
     const totalFlightsMinutes = initialFlightsMinutes.add(
       new Integer({ value: logs.reduce((sum, log) => sum + log.flightsMinutes, 0) }),
@@ -251,10 +247,10 @@ export class ReservationRepository implements ReservationRepositoryPort {
       lastRescueFoldingDate: pack.lastRescueFoldingDate
         ? DateValueObject.fromDate(pack.lastRescueFoldingDate)
         : null,
-      flightsMinutesSinceLastControlDate: recordedSince
+      flightsMinutesSinceLastControlDate: pack.lastControlDate
         ? new Integer({
             value: reservations
-              .filter((r) => r.startingDate >= recordedSince)
+              .filter((r) => r.startingDate >= pack.lastControlDate!)
               .flatMap((r) => r.flightLogs)
               .reduce((sum, log) => sum + log.flightsMinutes, 0),
           })
