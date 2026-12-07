@@ -16,12 +16,9 @@
       <span class="text-sm text-gray-500">Contrôle:</span>
       <template v-if="packData.lastControlDate">
         <span>{{ formatDate(packData.lastControlDate) }}</span>
-        <span
-          v-if="packData.flightsMinutesSinceLastControlDate != null"
-          class="text-sm text-gray-400"
+        <span v-if="recordedFlightTime" class="text-sm text-gray-400"
+          >({{ recordedFlightTime }})</span
         >
-          ({{ Math.round(packData.flightsMinutesSinceLastControlDate / 60) }} h depuis le contrôle)
-        </span>
       </template>
       <span v-else class="text-sm text-gray-400">Non renseigné</span>
     </div>
@@ -69,9 +66,18 @@ import type { PackReservationsDto } from 'shared';
 
 import { formatDate } from '~/composables/useDateHelpers';
 
-defineProps<{
+const props = defineProps<{
   packData: PackReservationsDto;
 }>();
+
+const recordedFlightTime = computed(() => {
+  const { lastControlDate, flightsMinutesSinceLastControlDate } = props.packData;
+  if (!lastControlDate || flightsMinutesSinceLastControlDate == null) return null;
+
+  const hours = Math.round(flightsMinutesSinceLastControlDate / 60);
+  const since = lastControlDate < '2026-03-01' ? 'le 1er mars 2026' : 'le contrôle';
+  return `${hours} h ${hours > 1 ? 'enregistrées' : 'enregistrée'} depuis ${since}`;
+});
 
 const showMoreInfo = ref(false);
 </script>
