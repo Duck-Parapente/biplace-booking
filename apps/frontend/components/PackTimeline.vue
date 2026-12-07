@@ -119,7 +119,15 @@
                 :key="log.id"
                 class="bg-gray-100 rounded-lg p-2 space-y-1.5 text-sm"
               >
-                <p v-if="log.pilotId" class="font-medium">{{ getUserName(log.pilotId) }}</p>
+                <p
+                  v-if="
+                    log.pilotId &&
+                    (log.pilotId !== item.data.userId || item.data.participantIds.length > 0)
+                  "
+                  class="font-medium"
+                >
+                  {{ getUserName(log.pilotId) }}
+                </p>
                 <div class="flex items-center gap-2">
                   <span class="font-semibold">Vol et gonflage du pilote</span>
                   <span>{{ log.flightTimeMinutes }} min</span>
