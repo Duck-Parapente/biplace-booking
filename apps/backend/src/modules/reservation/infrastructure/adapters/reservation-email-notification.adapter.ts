@@ -1,6 +1,8 @@
+import { envKeys } from '@libs/config/env.constants';
 import { prisma } from '@libs/database/prisma/prisma';
 import { UUID } from '@libs/ddd/uuid.value-object';
 import { MailClient } from '@libs/mail/mail.client';
+import { PackHandoverNotice } from '@modules/reservation/domain/ports/pack-handover.port';
 import { ReservationNotificationPort } from '@modules/reservation/domain/ports/reservation-notification.port';
 import { FlightLogProps } from '@modules/reservation/domain/reservation.types';
 import { Injectable, Logger } from '@nestjs/common';
@@ -15,8 +17,16 @@ const formatDate = (date: Date): string => {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
+    timeZone: 'UTC',
   });
 };
+
+function packInfoUrl(packId: string, reservationId: string): string {
+  const url = new URL('/infos-packs', process.env[envKeys.frontendUrl]);
+  url.searchParams.set('packId', packId);
+  url.searchParams.set('reservationId', reservationId);
+  return url.href;
+}
 
 @Injectable()
 export class ReservationEmailNotificationAdapter implements ReservationNotificationPort {
@@ -35,6 +45,33 @@ export class ReservationEmailNotificationAdapter implements ReservationNotificat
       TEMPLATE_RESERVATION_CONFIRMATION,
       explanationTable,
     );
+  }
+
+  async notifyHandover(notice: PackHandoverNotice): Promise<void> {
+    const { recipient, contact, role, previouslyNotified } = notice;
+    const contactName =
+      contact && ([contact.firstName, contact.lastName].filter(Boolean).join(' ') || contact.email);
+    let message = 'La remise annoncée pour cette réservation n’est plus à organiser de ton côté.';
+    if (contact) {
+      message =
+        role === 'pickup'
+          ? `Contacte ${contactName} pour convenir du lieu et de l’heure de récupération.`
+          : `${contactName} a réservé le pack. Contacte ce pilote pour organiser la remise.`;
+    }
+
+    await this.mailClient.sendTemplate({
+      to: recipient.email,
+      template: 'pack_handover',
+      variables: {
+        heading: previouslyNotified ? 'Changement de remise' : 'Organiser la remise du pack',
+        selectedPackLabel: notice.packLabel,
+        startingDateLabel: formatDate(notice.startingDate),
+        message,
+        contactEmail: contact?.email,
+        contactPhone: contact?.phoneNumber || undefined,
+        packInfoUrl: packInfoUrl(notice.packId, notice.reservationId),
+      },
+    });
   }
 
   async notifyReservationCancelled(reservationId: UUID, initiatedBy?: UUID): Promise<void> {
@@ -161,6 +198,7 @@ export class ReservationEmailNotificationAdapter implements ReservationNotificat
           explanationTable,
           ...(template === TEMPLATE_RESERVATION_CONFIRMATION && {
             passengerContributionUrl: participationLink,
+            packInfoUrl: packInfoUrl(pack.id, reservationId.uuid),
           }),
         },
       });

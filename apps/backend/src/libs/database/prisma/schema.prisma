@@ -42,6 +42,7 @@ model User {
     packNotes         PackNote[]
     participations    ReservationParticipant[]
     flightLogs        FlightLog[]
+    handoverNotices    PackHandoverNotice[]
     heldEquipments    Equipment[]       @relation("EquipmentHolder")
     equipmentNotes    EquipmentNote[]
 }
@@ -156,7 +157,21 @@ model Reservation {
     flightLogs        FlightLog[]
     context           ReservationContext
 
+    handoverNotices    PackHandoverNotice[]
+
+    @@index([packId, startingDate])
     @@index([userId, startingDate])
+}
+
+// The last contact successfully announced to each person for this handover.
+model PackHandoverNotice {
+    reservationId String
+    recipientId   String
+    contactId     String
+    reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+    recipient     User        @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+    @@id([reservationId, recipientId])
 }
 
 model ReservationParticipant {

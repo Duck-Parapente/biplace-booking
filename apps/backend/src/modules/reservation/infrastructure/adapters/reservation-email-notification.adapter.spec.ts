@@ -10,7 +10,7 @@ jest.mock('@libs/database/prisma/prisma', () => ({
   prisma: {
     reservation: {
       findUniqueOrThrow: jest.fn().mockResolvedValue({
-        pack: { label: 'Pack biplace' },
+        pack: { id: 'pack-id', label: 'Pack biplace' },
         user: { firstName: 'Camille', email: 'pilote@example.com' },
         startingDate: new Date('2026-12-05T12:00:00Z'),
       }),
@@ -27,6 +27,15 @@ describe('ReservationEmailNotificationAdapter', () => {
   const adapter = new ReservationEmailNotificationAdapter({
     sendTemplate,
   } as unknown as MailClient);
+
+  const previousUrl = process.env.FRONTEND_URL;
+  beforeAll(() => {
+    process.env.FRONTEND_URL = 'https://club.example';
+  });
+  afterAll(() => {
+    if (previousUrl === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = previousUrl;
+  });
 
   beforeEach(() => {
     sendTemplate.mockClear();
@@ -57,6 +66,7 @@ describe('ReservationEmailNotificationAdapter', () => {
           initiatorName,
           explanationTable,
           passengerContributionUrl: participationLink,
+          packInfoUrl: `https://club.example/infos-packs?packId=pack-id&reservationId=${reservationId.uuid}`,
         }),
       });
     },

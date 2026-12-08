@@ -1,5 +1,6 @@
 import { FeatureFlagProvider } from '@libs/database/helpers/feature-flag.provider';
 import { MAINTENANCE_MODE_KEY } from '@libs/guards/maintenance-mode.guard';
+import { NotifyPackHandoversService } from '@modules/reservation/application/services/notify-pack-handovers.service';
 import { AttributePacksService } from '@modules/validation-engine/application/commands/attribute-packs/attribute-packs.service';
 import { NotificationPort } from '@modules/validation-engine/domain/ports/notification.port';
 import { NOTIFICATION_PORT } from '@modules/validation-engine/validation-engine.di-tokens';
@@ -12,6 +13,7 @@ export class AttibutePackCliController {
   private readonly logger = new Logger(AttibutePackCliController.name);
 
   constructor(
+    private readonly handovers: NotifyPackHandoversService,
     private readonly attributePacksService: AttributePacksService,
     private readonly featureFlagProvider: FeatureFlagProvider,
     @Inject(NOTIFICATION_PORT) private readonly notificationPort: NotificationPort,
@@ -43,17 +45,26 @@ export class AttibutePackCliController {
       const duration = ((endTime - startTime) / 1000).toFixed(2);
       this.logger.log(`Completed packs attribution in ${duration}s`);
     } catch (error) {
-      this.logger.error('Error during packs attribution', (error as Error).stack);
-
-      await this.notificationPort.reportTechnicalError(error as Error, {
-        command: COMMAND_NAME,
-        timestamp: new Date().toISOString(),
-      });
-
+      await this.reportError(error as Error);
       throw error;
     } finally {
       await this.featureFlagProvider.setFlagState(MAINTENANCE_MODE_KEY, false);
       this.logger.log('🔓 Maintenance mode deactivated');
+      try {
+        await this.handovers.execute();
+      } catch (error) {
+        await this.reportError(error as Error);
+        throw error;
+      }
     }
+  }
+
+  private async reportError(error: Error) {
+    this.logger.error(error.message, error.stack);
+
+    await this.notificationPort.reportTechnicalError(error, {
+      command: COMMAND_NAME,
+      timestamp: new Date().toISOString(),
+    });
   }
 }

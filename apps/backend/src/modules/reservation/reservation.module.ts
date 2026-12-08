@@ -14,8 +14,10 @@ import { GetPackReservationsService } from './application/queries/get-pack-reser
 import { GetPlanningService } from './application/queries/get-planning/get-planning.service';
 import { GetReservationsService } from './application/queries/get-reservation/get-reservation.service';
 import { GetReservationWishesService } from './application/queries/get-reservation-wishes/get-reservation-wishes.service';
+import { NotifyPackHandoversService } from './application/services/notify-pack-handovers.service';
 import { ReservationAuthorizationService } from './application/services/reservation-authorization.service';
 import { PlanningDomainService } from './domain/planning.domain-service';
+import { PackHandoverRepositoryPort } from './domain/ports/pack-handover.port';
 import { ReservationWishDomainService } from './domain/reservation-wish.domain-service';
 import { ReservationDomainService } from './domain/reservation.domain-service';
 import { ReservationEmailNotificationAdapter } from './infrastructure/adapters/reservation-email-notification.adapter';
@@ -35,6 +37,7 @@ import { ReservationClosedEventHandler } from './infrastructure/listeners/reserv
 import { ReservationCreatedEventHandler } from './infrastructure/listeners/reservation-created.event-handler';
 import { ReservationWishStatusUpdatedEventHandler } from './infrastructure/listeners/reservation-wish-updated.event-handler';
 import { FlightLogRepository } from './infrastructure/persistence/flight-log.repository';
+import { PackHandoverRepository } from './infrastructure/persistence/pack-handover.repository';
 import { ReservationWishRepository } from './infrastructure/persistence/reservation-wish.repository';
 import { ReservationRepository } from './infrastructure/persistence/reservation.repository';
 import {
@@ -71,6 +74,8 @@ import {
     CancelReservationService,
     CloseReservationService,
     ReservationAuthorizationService,
+    NotifyPackHandoversService,
+    { provide: PackHandoverRepositoryPort, useClass: PackHandoverRepository },
     ReservationWishDomainService,
     ReservationDomainService,
     PlanningDomainService,
@@ -92,6 +97,7 @@ import {
     { provide: EVENT_EMITTER, useClass: EventEmitter },
   ],
   exports: [
+    NotifyPackHandoversService,
     GetReservationsService,
     GetReservationWishesService,
     UpdateReservationWishService,
