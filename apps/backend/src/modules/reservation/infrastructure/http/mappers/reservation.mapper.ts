@@ -53,6 +53,7 @@ export function mapPackReservationsToDto(
 ): PackReservationsDto {
   return {
     reservations: packReservations.map((reservation) => ({
+      pickupContactId: reservation.pickupContactId,
       id: reservation.id.uuid,
       startingDate: reservation.startingDate.value.toISOString(),
       endingDate: reservation.endingDate.value.toISOString(),

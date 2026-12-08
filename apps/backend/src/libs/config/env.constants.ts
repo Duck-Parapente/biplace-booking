@@ -4,6 +4,7 @@
  */
 export const envKeys = {
   env: 'ENV',
+  frontendUrl: 'FRONTEND_URL',
   apiKey: 'API_KEY',
   auth0Domain: 'AUTH0_DOMAIN',
   auth0Audience: 'AUTH0_AUDIENCE',

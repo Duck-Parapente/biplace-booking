@@ -105,6 +105,7 @@ export class ReservationEntity extends AggregateRoot<ReservationProps> {
     this.addEvent(
       new ReservationCancelledDomainEvent({
         aggregateId: this.id,
+        packId: this.props.packId,
         metadata,
         automaticCost: this.props.automaticCost,
         userId: this.props.userId,

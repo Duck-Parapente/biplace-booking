@@ -150,6 +150,10 @@ export interface ReservationParticipationDto extends FlightDayCost {
 }
 
 class PackReservationDto {
+  @IsOptional()
+  @IsUUID()
+  pickupContactId?: string;
+
   @IsUUID()
   @IsNotEmpty()
   id!: string;

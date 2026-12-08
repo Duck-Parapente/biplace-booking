@@ -191,9 +191,7 @@ export class ReservationRepository implements ReservationRepositoryPort {
           participants: orderedParticipants,
           flightLogs: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
         },
-        orderBy: {
-          startingDate: 'desc',
-        },
+        orderBy: [{ startingDate: 'desc' }, { id: 'desc' }],
       }),
       prisma.pack.findUniqueOrThrow({
         where: { id: packId.uuid },
@@ -202,6 +200,16 @@ export class ReservationRepository implements ReservationRepositoryPort {
         },
       }),
     ]);
+
+    const pickupContacts = new Map<string, string>();
+    let previousPilot = pack.ownerId;
+    for (const reservation of [...reservations].reverse()) {
+      if (reservation.status === 'CANCELLED') continue;
+      if (!pack.isArchived && reservation.status === 'CONFIRMED' && reservation.userId) {
+        pickupContacts.set(reservation.id, previousPilot);
+      }
+      previousPilot = reservation.userId ?? pack.ownerId;
+    }
 
     const initialFlightsCount = new Integer({ value: pack.flightsCount });
     const initialFlightsMinutes = new Integer({ value: pack.flightsHours * 60 });
@@ -216,6 +224,7 @@ export class ReservationRepository implements ReservationRepositoryPort {
 
     return {
       packReservations: reservations.map((reservation) => ({
+        pickupContactId: pickupContacts.get(reservation.id),
         id: new UUID({ uuid: reservation.id }),
         startingDate: DateValueObject.fromDate(reservation.startingDate),
         endingDate: DateValueObject.fromDate(reservation.endingDate),

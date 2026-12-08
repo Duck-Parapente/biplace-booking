@@ -4,9 +4,21 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   await waitUntilReady();
 
+  // Auth0 returns to the home page after login, including for links opened from email.
+  if (
+    to.path === '/infos-packs' &&
+    typeof to.query.reservationId === 'string' &&
+    typeof to.query.packId === 'string'
+  ) {
+    sessionStorage.setItem('pendingPackHandover', to.fullPath);
+  }
+
   if (!isAuthenticated.value) {
     return navigateTo('/login');
   }
+
+  const handover = sessionStorage.getItem('pendingPackHandover');
+  if (to.path === '/' && handover?.startsWith('/infos-packs?')) return navigateTo(handover);
 
   if (to.path === '/mon-compte' || to.path === '/login') {
     return;

@@ -51,6 +51,7 @@ export interface FlightLogProps {
 }
 
 interface PackReservation {
+  pickupContactId?: string;
   id: UUID;
   startingDate: DateValueObject;
   endingDate: DateValueObject;
