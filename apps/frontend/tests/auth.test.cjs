@@ -38,6 +38,7 @@ function createHarness({
   profileRequest,
 } = {}) {
   const state = new Map();
+  const session = new Map();
   let profile = initialProfile;
   const calls = { tokens: 0, redirects: 0, profiles: 0, requests: 0 };
   const auth0 = {
@@ -68,6 +69,10 @@ function createHarness({
     defineNuxtRouteMiddleware: (middleware) => middleware,
     navigateTo: (path) => path,
     Date: { now: () => now },
+    sessionStorage: {
+      getItem: (key) => session.get(key) ?? null,
+      setItem: (key, value) => session.set(key, value),
+    },
     localStorage: {
       getItem: (key) => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value),
@@ -138,6 +143,19 @@ function createHarness({
     },
   };
 }
+
+test('the login callback returns to the emailed pack and reservation', async () => {
+  const harness = createHarness({ authenticated: false });
+  const link = {
+    path: '/infos-packs',
+    query: { packId: 'p', reservationId: 'c' },
+    fullPath: '/infos-packs?packId=p&reservationId=c',
+  };
+  assert.equal(await harness.middleware(link), '/login');
+  await harness.finishCallback();
+  assert.equal(await harness.middleware({ path: '/' }), link.fullPath);
+  assert.equal(await harness.middleware(link), undefined);
+});
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 

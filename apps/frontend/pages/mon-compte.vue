@@ -315,6 +315,7 @@ const updateUser = async () => {
     }
 
     await updateUserData(formData.value);
+    if (sessionStorage.getItem('pendingPackHandover')) await navigateTo('/');
   } catch (e) {
     console.error('Error updating user:', e);
   }

@@ -13,6 +13,11 @@
         </option>
       </select>
 
+      <PackHandoverDetails
+        v-if="packData"
+        :reservations="packData.reservations"
+        :reservation-id="linkedReservationId"
+      />
       <PackInfoCard v-if="selectedPackId && packData" :pack-data="packData" />
 
       <div v-if="error" class="bg-red-50 text-red-700 p-3 rounded-lg">
@@ -79,6 +84,13 @@ definePageMeta({
 
 type ReservationItem = PackReservationsDto['reservations'][0];
 
+const route = useRoute();
+const packsLoaded = ref(false);
+const linkedReservationId = computed(() =>
+  route.query.packId === selectedPackId.value && typeof route.query.reservationId === 'string'
+    ? route.query.reservationId
+    : undefined,
+);
 const { callApi } = useApi();
 const { packs, getPacks, getPackNotes } = usePack();
 const { isAdmin } = useAuth();
@@ -104,13 +116,21 @@ const packOptions = computed<AutocompleteOption[]>(() => {
 });
 
 const handlePackSelect = async (packId: string | null) => {
+  if (route.query.packId && route.query.packId !== packId) {
+    await navigateTo({ path: '/infos-packs', query: packId ? { packId } : {} }, { replace: true });
+    return;
+  }
+  await loadSelectedPack(packId);
+};
+
+async function loadSelectedPack(packId: string | null) {
   ++reservationRequest;
   ++notesRequest;
   packData.value = null;
   packNotes.value = [];
   error.value = null;
   if (packId) await refreshSelectedPack();
-};
+}
 
 async function refreshSelectedPack() {
   const packId = selectedPackId.value;
@@ -121,7 +141,9 @@ const fetchPackReservations = async (packId: string) => {
   const request = ++reservationRequest;
   error.value = null;
   try {
-    const data = await callApi<PackReservationsDto>(`/reservations/pack?packId=${packId}`);
+    const data = await callApi<PackReservationsDto>(
+      `/reservations/pack?packId=${encodeURIComponent(packId)}`,
+    );
     if (request === reservationRequest) packData.value = data;
   } catch (err) {
     if (request === reservationRequest) {
@@ -184,9 +206,25 @@ const handleNoteUpdated = async () => {
   }
 };
 
-onMounted(async () => {
-  await getPacks();
+watch([packsLoaded, () => route.query.packId], async ([ready, packId]) => {
+  if (!ready) return;
+  if (packId !== undefined && !packs.value.some((pack) => pack.id === packId)) {
+    selectedPackId.value = null;
+    await loadSelectedPack(null);
+    error.value = 'Le pack indiqué dans le lien est introuvable.';
+    return;
+  }
+  if (typeof packId === 'string') selectedPackId.value = packId;
+  await loadSelectedPack(selectedPackId.value);
+});
 
-  await refreshSelectedPack();
+onMounted(async () => {
+  try {
+    await getPacks();
+    packsLoaded.value = true;
+    sessionStorage.removeItem('pendingPackHandover');
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : 'Impossible de charger les packs.';
+  }
 });
 </script>

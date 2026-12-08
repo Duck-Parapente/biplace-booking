@@ -10,14 +10,17 @@ function toDate(date: Date | string): Date {
 }
 
 /** Reservation dates are calendar days encoded at midnight UTC. */
-export function hasReservationDayStarted(day: string): boolean {
-  const today = new Intl.DateTimeFormat('en-CA', {
+export function parisDateKey(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Paris',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(new Date());
-  return day.slice(0, 10) <= today;
+  }).format(date);
+}
+
+export function hasReservationDayStarted(day: string): boolean {
+  return day.slice(0, 10) <= parisDateKey(new Date());
 }
 
 /**
